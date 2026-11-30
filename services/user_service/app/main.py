@@ -8,16 +8,18 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .config import SERVICE_NAME
+from .config import SERVICE_NAME, validate_auth_config
 from .database import engine, initialize_database
 from .dependencies import get_db
 from .errors import configure_http
+from .routers import auth, internal, users
 from .schemas import HealthResponse
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
+        validate_auth_config()
         initialize_database()
         yield
     finally:
@@ -26,13 +28,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=f"F168 {SERVICE_NAME.capitalize()} Service",
-    version="0.1.0",
+    version="0.2.0",
+    description="Xác minh email, JWT và hồ sơ. Các thao tác Internal chỉ gọi được trong mạng service.",
     docs_url=None,
     redoc_url=None,
     openapi_url=f"/openapi/{SERVICE_NAME}.json",
     lifespan=lifespan,
 )
 configure_http(app)
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(internal.router)
 
 
 @app.get(f"/docs/{SERVICE_NAME}", include_in_schema=False)

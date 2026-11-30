@@ -15,7 +15,7 @@ SessionLocal = sessionmaker(bind=engine)
 
 
 def initialize_database() -> None:
-    """Chỉ khởi động khi kết nối được PostgreSQL của service. Phase 1 có 0 bảng."""
+    """Kết nối PostgreSQL rồi tạo các bảng Loan chưa có."""
     with engine.begin() as connection:
         connection.execute(text("SELECT 1"))
         Base.metadata.create_all(bind=connection)

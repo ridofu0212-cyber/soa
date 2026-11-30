@@ -1,6 +1,29 @@
 # F168 · Báo cáo kiểm thử Phase 1
 
-**Ngày chạy:** 24/11/2026. **Trạng thái Phase 1:** BLOCKED ở gate Docker Compose. **Pytest:** 41 passed trên môi trường chạy native. **Phase 2–7:** NOT STARTED.
+**Trạng thái Phase 1: DONE — nhóm đã nghiệm thu trên Windows ngày 27/11/2026 và cho phép bắt đầu Phase 2.**
+
+## Nghiệm thu Docker Desktop trên Windows do nhóm thực hiện
+
+Toàn bộ kết quả dưới đây do nhóm trực tiếp kiểm thử và cung cấp. Agent ghi nhận bằng chứng nhóm gửi trong lượt triển khai Phase 2. Kết quả agent đã chạy trên Linux ngày 24/11/2026 được lưu ở phần lịch sử bên dưới.
+
+| Hạng mục | Kết quả thực tế của nhóm |
+|---|---|
+| Docker Compose | Build và khởi động thành công. 7/7 container Healthy. |
+| User Service | 5/5 PASS |
+| Loan Service | 5/5 PASS |
+| Payment Service | 5/5 PASS |
+| Gateway | 26/26 PASS |
+| Tổng trên Docker Desktop | **41/41 PASS** |
+| Frontend | `localhost:8080` hoạt động. User, Loan và Payment đều hiển thị **Sẵn sàng**. |
+| Swagger | Cả ba Swagger tải thành công. Nhóm đã dùng **Execute** để kiểm tra. |
+| Cô lập DB | Dừng Loan DB → Loan trả HTTP 503 `DATABASE_UNAVAILABLE`; User và Payment vẫn HTTP 200. Khởi động lại Loan DB → Loan phục hồi HTTP 200. |
+| Correlation log | Cùng `X-Request-ID` trong Nginx Gateway và Loan Service. Request ID kiểm chứng là `6fef25c7-584a-411a-93c7-adc8d9cb887f`. |
+| Loan DB persistence | `system_identifier` trước `docker compose down` và sau `docker compose up -d --wait` đều là `7712679376315494439`. So sánh `True`. 7/7 container trở lại Healthy. |
+| User DB và Payment DB persistence | **Chưa xác minh riêng** mã định danh cluster của hai DB này. |
+
+## Kết quả native lịch sử do agent chạy ngày 24/11/2026
+
+Lượt Linux này có 41/41 PASS native. Hai mục Docker BLOCKED trong bảng lịch sử chỉ phản ánh điều kiện của lần chạy ngày 24/11/2026.
 
 ## Thiết lập đã dùng
 
@@ -41,11 +64,6 @@ Các ca 422/500 dùng ứng dụng FastAPI dành riêng cho test để tạo l�
 
 **Kiểm tra gói bàn giao.** Đã giải nén ZIP vào thư mục sạch, cài lại npm bằng package-lock, build lại frontend và chạy lại 41 test trên source giải nén. Cả 41 đạt. Chrome ở 1280px/390px, Swagger Execute, 503 và phục hồi DB/API cũng đạt ở lượt này.
 
-## Tái lập trên máy nhóm và chốt gate
+## Tái lập
 
-1. Giải nén, tạo env, đặt project name test, build và chờ healthy theo [README](../README.md#chạy-lần-đầu-trên-windows). Ghi phiên bản Docker Desktop/Compose, output của `docker compose ps` và thời điểm.
-2. Chạy `scripts/verify.ps1`, giữ tổng 5 + 5 + 5 + 26. Ghi một response 200 từ health, một 403 từ internal (không có X-Service-Name) và cùng request ID tại hai log.
-3. Mở trang trạng thái, thử **Execute** từ Swagger của từng service. Chỉ Gateway publish cổng host; DB và API không có port mapping. Thử stop/start DB và kiểm cluster ID trước/sau `down` + `up` theo README.
-4. Nếu lệnh lỗi, ghi đúng lệnh, service, status và đoạn log đã che bí mật. Nếu tất cả đạt, cập nhật báo cáo với bằng chứng Docker. Nhóm xác nhận trước Phase 2.
-
-Docker Desktop trên Windows, container image build và việc giữ named volume qua recreate là các phần còn cần xác minh. Chạy `init-env.ps1` trên PowerShell/Linux chỉ xác nhận logic sinh file; script orchestration `verify.ps1` chờ Docker để kiểm chứng trọn luồng. Gmail, JWT nghiệp vụ, thanh toán và concurrency C1–C5 là gate các phase sau.
+Để tái lập đúng 41 test lịch sử, dùng ZIP Phase 1 nhóm đã nghiệm thu. [README](../README.md) trong gói hiện tại hướng dẫn Phase 2, với test Gateway và User đã được cập nhật theo hợp đồng mới. Phần User/Payment DB persistence chưa được đo riêng trong lần nghiệm thu Phase 1.

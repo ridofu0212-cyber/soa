@@ -34,6 +34,15 @@ services:
       DB_NAME: f168_user
       DB_USER: f168_user
       DB_PASSWORD: "${USER_DB_PASSWORD:?Create .env and set USER_DB_PASSWORD}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}"
+      INTERNAL_TOKEN: "${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in .env}"
+      SMTP_HOST: "${SMTP_HOST:-smtp.gmail.com}"
+      SMTP_PORT: "${SMTP_PORT:-465}"
+      SMTP_TIMEOUT_SECONDS: "${SMTP_TIMEOUT_SECONDS:-10}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_APP_PASSWORD: "${SMTP_APP_PASSWORD:-}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
     depends_on:
       user-db:
         condition: service_healthy
@@ -59,6 +68,10 @@ services:
       DB_NAME: f168_loan
       DB_USER: f168_loan
       DB_PASSWORD: "${LOAN_DB_PASSWORD:?Create .env and set LOAN_DB_PASSWORD}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}"
+      INTERNAL_TOKEN: "${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in .env}"
+      USER_SERVICE_URL: "${USER_SERVICE_URL:-http://user-service:8000}"
+      MAX_ACTIVE_LOANS: "${MAX_ACTIVE_LOANS:-1}"
     depends_on:
       loan-db:
         condition: service_healthy
@@ -84,6 +97,15 @@ services:
       DB_NAME: f168_payment
       DB_USER: f168_payment
       DB_PASSWORD: "${PAYMENT_DB_PASSWORD:?Create .env and set PAYMENT_DB_PASSWORD}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}"
+      INTERNAL_TOKEN: "${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in .env}"
+      SMTP_HOST: "${SMTP_HOST:-smtp.gmail.com}"
+      SMTP_PORT: "${SMTP_PORT:-465}"
+      SMTP_TIMEOUT_SECONDS: "${SMTP_TIMEOUT_SECONDS:-10}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_APP_PASSWORD: "${SMTP_APP_PASSWORD:-}"
+      USER_SERVICE_URL: "${USER_SERVICE_URL:-http://user-service:8000}"
+      LOAN_SERVICE_URL: "${LOAN_SERVICE_URL:-http://loan-service:8000}"
     depends_on:
       payment-db:
         condition: service_healthy
@@ -94,7 +116,11 @@ services:
     build:
       context: .
       dockerfile: infra/Dockerfile
-    ports: ["127.0.0.1:8080:8080"]
+    ports:
+      - target: 8080
+        published: "${F168_GATEWAY_PORT:-8080}"
+        host_ip: 127.0.0.1
+        protocol: tcp
     networks: [services]
     depends_on:
       user-service: {condition: service_healthy}

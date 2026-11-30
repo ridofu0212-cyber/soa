@@ -1,20 +1,20 @@
 # F168 · Implementation Plan
 
-Baseline: [PROJECT_SPEC.md v1.2](PROJECT_SPEC.md), 17 quyết định ở §7.3. Snapshot `main` được đọc tại `39a7a61fbdd55670df9dfe47ee5eba1874645b50`. Cây Git có ba tài liệu thiết kế, chưa có implementation. Gói này là source mới để nhóm kiểm tra trước khi tích hợp vào repository.
+Baseline: [PROJECT_SPEC.md v1.2](PROJECT_SPEC.md), 17 quyết định ở §7.3. Snapshot `main` được đọc tại `39a7a61fbdd55670df9dfe47ee5eba1874645b50`. Snapshot lịch sử đó có ba tài liệu thiết kế. Bản Phase 5 kế thừa ZIP Phase 4 nhóm đã nghiệm thu.
 
 ## Mốc nghiệm thu
 
-| Phase | Phụ thuộc | Đầu ra cần bàn giao | Trạng thái lượt này |
+| Phase | Phụ thuộc | Đầu ra cần bàn giao | Trạng thái ngày 30/11/2026 |
 |---|---|---|---|
-| 1 · Repository Foundation | SPEC v1.2, Python 3.13, Node 22, PostgreSQL 16, Compose v2 | Ba skeleton, Gateway, frontend trạng thái, cấu hình, tests, hướng dẫn | BLOCKED ở gate Docker; kết quả chạy native trong [test report](TEST_REPORT_PHASE1.md) |
-| 2 · User Service | Foundation được nhóm xác nhận; DB User, Gmail thử nghiệm và tài khoản seed riêng | 4 bảng User, xác thực, profile và hai API nội bộ | NOT STARTED |
-| 3 · Loan Service | Foundation, contract xác minh account của User; PostgreSQL test riêng | 5 bảng Loan, preview, duyệt, lịch, settlement | NOT STARTED |
-| 4 · Payment Service | API verified-email của User, validate/settle của Loan, SMTP | 3 bảng Payment, OTP, giao dịch, history và recovery | NOT STARTED |
-| 5 · Frontend Integration | Contract và API thật của Phase 2–4, dữ liệu demo | Sáu nhóm màn hình Customer/Admin | NOT STARTED |
+| 1 · Repository Foundation | SPEC v1.2, Python 3.13, Node 22, PostgreSQL 16, Compose v2 | Ba skeleton, Gateway, frontend trạng thái, cấu hình, tests, hướng dẫn | DONE · nhóm đã nghiệm thu thực tế trên Windows, Docker 41/41 PASS và 7/7 Healthy. [Bằng chứng](TEST_REPORT_PHASE1.md) |
+| 2 · User Service | Foundation được nhóm xác nhận; DB User, Gmail thử nghiệm và tài khoản seed riêng | 4 bảng User, xác thực, profile và hai API nội bộ | DONE kỹ thuật · nhóm báo Windows 77/77, Gmail thật và checklist 18/18. [Bằng chứng](TEST_REPORT_PHASE2.md) |
+| 3 · Loan Service | Foundation, contract xác minh account của User; PostgreSQL test riêng | 5 bảng Loan, preview, duyệt, lịch, settlement | DONE kỹ thuật · nhóm xác nhận Windows 108/108 tests, 11/11 nhóm. [Bằng chứng](TEST_REPORT_PHASE3.md) |
+| 4 · Payment Service | API verified-email của User, validate/settle của Loan, SMTP | 3 bảng Payment, OTP, giao dịch, history và recovery | DONE kỹ thuật · Windows 137/137, 18/18 nhóm tự động và 7/7 nhóm Gmail thật. [Báo cáo](TEST_REPORT_PHASE4.md) |
+| 5 · Frontend Integration | Contract và API thật của Phase 2–4, dữ liệu demo | Sáu nhóm màn hình Customer/Admin | Đã triển khai, chờ xác nhận Windows. [Báo cáo](TEST_REPORT_PHASE5.md) |
 | 6 · Testing & Hardening | Hệ thống tích hợp, dữ liệu test cô lập, hai email OTP thật | Minh chứng E2E-01–06, C1–C5, regression | NOT STARTED |
 | 7 · Documentation & Demo | Source, API, test report và dữ liệu demo đã kiểm chứng | Architecture diagram, ERD, báo cáo, demo, walkthrough A/B | NOT STARTED |
 
-A sở hữu Loan, JWT/login/profile. B sở hữu Payment, register/OTP/SMTP. Hai người cùng review hợp đồng HTTP, Docker, giao dịch qua hai DB và bằng chứng demo. Mỗi phase đối chiếu SPEC → lập checklist → code → chạy test → sửa → cập nhật tài liệu. Chức năng chỉ được ghi DONE khi có bằng chứng chạy. Với gate thiếu môi trường, ghi BLOCKED theo hạng mục và giữ bằng chứng của phần đã chạy độc lập. Phase 2 chờ nhóm xác nhận.
+A sở hữu Loan, JWT/login/profile. B sở hữu Payment, register/OTP/SMTP. Hai người cùng review hợp đồng HTTP, Docker, giao dịch qua hai DB và bằng chứng demo. Mỗi phase đối chiếu SPEC → lập checklist → code → chạy test → sửa → cập nhật tài liệu. Chức năng chỉ được ghi DONE khi có bằng chứng chạy. Với gate thiếu môi trường, ghi BLOCKED theo hạng mục và giữ bằng chứng của phần đã chạy độc lập. Nhóm đã xác nhận bắt đầu Phase 2 ngày 27/11/2026. Nhóm đã nghiệm thu kỹ thuật Phase 2 và Phase 3, cho phép thực hiện Phase 4 ngày 30/11/2026.
 
 ## 1 · Repository Foundation
 
@@ -22,38 +22,50 @@ A sở hữu Loan, JWT/login/profile. B sở hữu Payment, register/OTP/SMTP. H
 - [x] Dựng User, Loan và Payment bằng FastAPI sync, mỗi app có engine, metadata và session riêng. Health phải truy vấn PostgreSQL.
 - [x] Khai báo ba DB/volume riêng, ứng dụng và Nginx bằng Compose. Chỉ Gateway có host port. Thêm frontend React/TS/Tailwind/Vite, OpenAPI/Swagger riêng, error envelope và request ID.
 - [x] Kiểm tra cài dependency, build UI, khởi động ba app, định tuyến HTTP và chặn internal trong môi trường native. Kiểm tra khi DB/API dừng. Chi tiết ở test report.
-- [ ] Nghiệm thu trên Docker Desktop: build image, bảy container healthy, kiểm tra Gateway từ host, chạy bộ test và kiểm tra restart/volume. Cả hai làm theo README từ bản giải nén.
+- [x] Nhóm nghiệm thu trên Docker Desktop/Windows ngày 27/11/2026. Build, 7/7 Healthy, 41/41 tests, UI, Swagger Execute, cô lập Loan DB, request ID và persistence của Loan DB đều đạt theo bằng chứng nhóm gửi. Lượt Phase 1 chưa đo riêng User DB/Payment DB. Nhóm đã đo bổ sung cả ba cluster ở Phase 2.
 
 **Phân công học.** A trace `/health/loan` qua Nginx đến `SELECT 1`. B trace `/health/payment`, giải thích 503 và đối chiếu request ID. Hai người đổi vai khi chạy lại.
 
 ## 2 · User Service
 
-- [ ] Viết models/constraints cho `users`, `user_profiles`, `otp_codes`, `refresh_tokens`; quan hệ profile 1–1. Chốt DTO, mã lỗi và data dictionary; tạo bảng bằng `create_all`, seed Admin verified từ env chạy lặp an toàn.
-- [ ] B triển khai register, chuẩn hóa email, hash password/OTP, verify/resend, SMTP SSL 465. OTP 6 chữ số, TTL 5 phút, 5 lần nhập sai, resend cách 60 giây, tối đa 5 lần/15 phút. Khóa hàng user trước khi đếm/tạo. Commit challenge trước SMTP và vô hiệu đúng challenge nếu gửi lỗi.
-- [ ] A triển khai OAuth2 form login bằng email, JWT HS256 60 phút, dependency role, profile và kiểm tra ACTIVE/verified. Hai người review hai API nội bộ và token riêng. Bảng refresh được giữ theo ERD.
-- **Test/gate.** Email trùng sau chuẩn hóa, password ngắn, OTP sai/hết hạn/replay/resend song song, SMTP fail, sai attempts phải được lưu; login account inactive/unverified, JWT sai/hết hạn, Customer vào Admin, ownership, internal token thiếu/sai. Chứng minh register → nhận Gmail thật → verify → login (E2E-01) và seed lặp an toàn.
+- [x] Viết models/constraints cho `users`, `user_profiles`, `otp_codes`, `refresh_tokens`; quan hệ profile 1–1. Chốt DTO, mã lỗi và data dictionary; tạo bảng bằng `create_all`, seed Admin verified từ env chạy lặp an toàn.
+- [x] Triển khai phần B gồm register, chuẩn hóa email, hash password/OTP, verify/resend, SMTP SSL 465. OTP 6 chữ số, TTL 5 phút, 5 lần nhập sai, resend cách 60 giây, tối đa 5 lần/15 phút. Khóa hàng user trước khi đếm/tạo. Commit challenge trước SMTP và vô hiệu đúng challenge nếu gửi lỗi.
+- [x] Triển khai phần A gồm OAuth2 form login bằng email, JWT HS256 60 phút, dependency role, profile và kiểm tra ACTIVE/verified. Cài hai API nội bộ và xác thực bằng token riêng. Bảng refresh được giữ theo ERD.
+
+**Test native đã chạy.** Email trùng sau chuẩn hóa, password ngắn, OTP sai/hết hạn/replay/resend song song, SMTP fail, sai attempts phải được lưu; login account inactive/unverified, JWT sai/hết hạn, Customer vào Admin, ownership, internal token thiếu/sai. Seed Admin lặp an toàn. Bản [báo cáo Phase 2](TEST_REPORT_PHASE2.md) mô tả phần kiểm chứng thực tế.
+
+- [x] Nhóm chạy Docker Desktop trên Windows với ZIP Phase 2, seed lặp, Swagger User và 77/77 tests PASS.
+- [x] Nhóm chứng minh register → Gmail thật → verify → login qua Gateway (E2E-01).
+- [x] Nhóm xác nhận nghiệm thu kỹ thuật Phase 2. Cập nhật GitHub và xoay secret trong ảnh vẫn chờ xác nhận.
 
 ## 3 · Loan Service
 
-- [ ] A tạo `loan_products`, `loan_applications`, `loans`, `installments`, `settlement_operations`; index unique có điều kiện một ACTIVE loan/user. Seed đúng hai gói SPEC §4.2. B kiểm tra contract và dữ liệu cần cho Payment.
-- [ ] Dùng một hàm Equal Principal cho preview và tạo loan. Tiền VND nguyên, lãi tính trên gốc đầu kỳ với Decimal/HALF_UP; kỳ cuối bù gốc. Lấy ngày nghiệp vụ Việt Nam, neo ngày gốc khi tháng ngắn. Snapshot điều khoản tại thời điểm duyệt.
-- [ ] Xác minh User trước xét duyệt; phân biệt malformed (422), trượt rule (201 REJECTED), dependency lỗi (503). Ghi application/loan/kỳ trong một transaction. Chỉ bắt unique violation đúng index khi hai đơn tranh chấp. Hoàn thiện public/customer/admin API §4.8.
-- [ ] Settlement nội bộ khóa loan rồi khóa kỳ, so khớp identity với snapshot khi replay; một commit đánh dấu PAID, trừ riêng gốc, kiểm tra CLOSED và lưu operation.
-- **Test/gate.** Rate 0 và 12%, số lẻ, ngày 29/30/31, tổng gốc, snapshot bất biến; rollback giữa chừng, không trả trước hạn, hai đơn đồng thời (C3), owner, User không sẵn sàng. Thử C1/C2 trên PostgreSQL ngay khi endpoint settle sẵn sàng; kiểm tra số dư trước/sau và replay. E2E-02/03.
+- [x] A tạo `loan_products`, `loan_applications`, `loans`, `installments`, `settlement_operations`; index unique có điều kiện một ACTIVE loan/user. Seed đúng hai gói SPEC §4.2. Contract và dữ liệu cho Payment được ghi trong Code Walkthrough.
+- [x] Dùng một hàm Equal Principal cho preview và tạo loan. Tiền VND nguyên, lãi tính trên gốc đầu kỳ với Decimal/HALF_UP; kỳ cuối bù gốc. Lấy ngày nghiệp vụ Việt Nam, neo ngày gốc khi tháng ngắn. Snapshot điều khoản tại thời điểm duyệt.
+- [x] Xác minh User trước xét duyệt; phân biệt malformed (422), trượt rule (201 REJECTED), dependency lỗi (503). Ghi application/loan/kỳ trong một transaction. Chỉ bắt unique violation đúng index khi hai đơn tranh chấp. Hoàn thiện public/customer/admin API §4.8.
+- [x] Settlement nội bộ khóa loan rồi khóa kỳ, so khớp identity với snapshot khi replay; một commit đánh dấu PAID, trừ riêng gốc, kiểm tra CLOSED và lưu operation.
+- [x] Kiểm chứng rate 0/12%, ROUND_HALF_UP, ngày 29/30/31, snapshot, rollback, owner/Admin, User HTTP thật và lỗi mạng. C1/C2/C3 đã chạy trên PostgreSQL 16.11 và HTTPX qua API thật. C3 có thêm ca ép hai transaction cùng đọc 0 trước khi insert.
+- [x] Nhóm nghiệm thu Phase 3 ngày 30/11/2026, Windows Compose 5.7.1, 108/108 tests và 11/11 nhóm PASS. [Báo cáo Phase 3](TEST_REPORT_PHASE3.md).
 
 ## 4 · Payment Service
 
-- [ ] B tạo `payment_otps`, `payment_transactions`, `payment_attempts`. Lấy email đã verify và dữ liệu kỳ từ đúng service. Giới hạn OTP trên toàn bộ kỳ của cùng user, dùng transaction-level advisory lock theo UUID user. Verify dưới row lock, cấp vé UUID một lần, TTL 5 phút. OTP mới vô hiệu vé cũ cùng kỳ.
-- [ ] Tìm transaction theo user/key và SHA-256 canonical JSON trước khi yêu cầu vé. Với giao dịch mới, khóa OTP row, consume vé và ghi PENDING trong một commit. Cùng key khác fingerprint trả 409. Không log vé.
-- [ ] Commit PENDING và attempt trước HTTPX. Mỗi lượt tối đa hai lần gọi, timeout 5s, nghỉ 1s trước retry, giữ cùng operation_id. Chưa rõ kết quả → REQUIRES_RECONCILIATION. Dùng chung nghiệp vụ cho retry và `reconcile.py`. Bảo vệ terminal state; thêm history/detail/Admin.
+- [x] B tạo `payment_otps`, `payment_transactions`, `payment_attempts`. Lấy email đã verify và dữ liệu kỳ từ đúng service. Giới hạn OTP trên toàn bộ kỳ của cùng user, dùng transaction-level advisory lock theo UUID user. Verify dưới row lock, cấp vé UUID một lần, TTL 5 phút. OTP mới vô hiệu vé cũ cùng kỳ.
+- [x] Tìm transaction theo user/key và SHA-256 canonical JSON trước khi yêu cầu vé. Với giao dịch mới, khóa OTP row, consume vé và ghi PENDING trong một commit. Cùng key khác fingerprint trả 409. Không log vé.
+- [x] Commit PENDING và attempt trước HTTPX. Mỗi lượt tối đa hai lần gọi, timeout 5s, nghỉ 1s trước retry, giữ cùng operation_id. Chưa rõ kết quả → REQUIRES_RECONCILIATION. Dùng chung nghiệp vụ cho retry và `reconcile.py`. Bảo vệ terminal state; thêm history/detail/Admin.
 - **Test/gate.** Nhận Gmail OTP thanh toán thật; sai chủ/hết hạn/vé dùng lại/SMTP lỗi. Double-click, hai key cùng vé, hai request cùng key (C4). Hai nhóm cùng kiểm tra C1/C2 và mô phỏng mất phản hồi sau Loan commit (C5); đối chiếu count/amount ở hai DB, attempt và snapshot. E2E-04/05.
+
+- [x] Nhóm chạy `scripts/verify_phase4.ps1` trên Windows và đạt 18/18 nhóm.
+- [x] Nhóm chạy `scripts/verify_phase4_gmail.ps1`, nhận OTP thật, đạt 7/7 nhóm. Phase 4 DONE kỹ thuật.
 
 ## 5 · Frontend Integration
 
-- [ ] A phụ trách login/profile, gói/preview/nộp đơn, My Loans và Admin gói/đơn/loan; B phụ trách register/verify, payment/OTP, history và Admin giao dịch. Hai người thống nhất sáu nhóm màn hình theo §4.9.
-- [ ] Native fetch qua `/api/v1`; Auth Context + sessionStorage cho JWT, xóa khi logout/401. OTP/vé chỉ ở memory. Giữ key/payload khi retry; sau refresh tra history và trạng thái kỳ. Hiển thị loading/empty/error, trạng thái chưa xác định và gói inactive cho Admin.
-- [ ] Chuẩn bị `seed_demo.py` cho user và loan đủ điều kiện, ít nhất hai kỳ đã đến hạn. Seed lặp không nhân đôi dữ liệu.
+- [x] A phụ trách login/profile, gói/preview/nộp đơn, My Loans và Admin gói/đơn/loan; B phụ trách register/verify, payment/OTP, history và Admin giao dịch. Hai người thống nhất sáu nhóm màn hình theo §4.9.
+- [x] Native fetch qua `/api/v1`; Auth Context + sessionStorage cho JWT, xóa khi logout/401. OTP/vé chỉ ở memory. Giữ key/payload khi retry; sau refresh tra history và trạng thái kỳ. Hiển thị loading/empty/error, trạng thái chưa xác định và gói inactive cho Admin.
+- [x] Chuẩn bị `seed_demo.py` cho user và loan đủ điều kiện, ít nhất hai kỳ đã đến hạn. Seed lặp không nhân đôi dữ liệu.
 - **Test/gate.** Chạy hai vai qua trình duyệt, dùng API thật, một giao dịch thành công và một retry; kiểm tra key giữ nguyên, giao dịch, kỳ và dư nợ khớp DB. Demo không cần sửa DB bằng tay.
+
+- [ ] Nhóm chạy `verify_phase5.ps1` trên Windows, xem UI bằng Customer và Admin, rồi gửi bảng nghiệm thu.
+- [ ] Nhóm xác nhận lượt demo trình duyệt trên Windows. Hai gate Gmail lịch sử đã ghi ở Phase 2/4; có thể dùng một OTP Payment thật trong demo UI.
 
 ## 6 · Testing & Hardening
 
@@ -78,10 +90,8 @@ A sở hữu Loan, JWT/login/profile. B sở hữu Payment, register/OTP/SMTP. H
 | [Unit 21 · Containerization](https://fastapi-docs.duonghuuphuc.com/unit-21-containerizing-and-deploying-microservices) | Phase 1 dùng Dockerfile, service name, Compose network, env và healthchecks. |
 | [Unit 22 · Integration testing](https://fastapi-docs.duonghuuphuc.com/unit-22-end-to-end-microservice-integration-and-testing) | Tham khảo cho E2E qua Gateway ở Phase 6. |
 
-## Checklist nhóm trước khi cho phép Phase 2
+## Điều kiện chuyển từ Phase 1 sang Phase 2
 
-- [ ] Chạy build, bộ test và restart trên Docker Desktop theo README. Ghi kết quả, OS, phiên bản Compose và commit/gói đã dùng. Nếu còn lỗi, giữ trạng thái gate tương ứng.
-- [ ] A và B tự trace một request health và một request bị chặn tại Gateway.
-- [ ] Có email demo nhận thư được, Gmail App Password trong `.env` riêng, Admin/demo credentials và hai secret độc lập. Chuẩn bị DB test riêng. Chỉ cần Gmail từ Phase 2.
-- [ ] Cả hai đối chiếu §4.4, §4.8, §5.1; xác nhận ranh giới register/verify và login/profile, cách chạy seed và smoke test Gmail.
-- [ ] Nhóm xác nhận bắt đầu Phase 2.
+- [x] Nhóm chạy build, test và restart trên Docker Desktop. Gói, ngày chạy và bằng chứng xem trong [báo cáo Phase 1](TEST_REPORT_PHASE1.md).
+- [x] Nhóm xác nhận nghiệm thu Phase 1 và cho phép bắt đầu Phase 2 ngày 27/11/2026.
+- [x] Nhóm hoàn tất nghiệm thu kỹ thuật Phase 2 gồm Windows, Gmail, API và persistence. [Minh chứng](TEST_REPORT_PHASE2.md).

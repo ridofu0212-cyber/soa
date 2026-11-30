@@ -1,4 +1,4 @@
-"""Black-box Phase 1. Chạy sau khi gateway và ba DB đã sẵn sàng."""
+"""Black-box Gateway. Chạy sau khi Gateway và ba DB đã sẵn sàng."""
 import os
 from uuid import uuid4
 
@@ -22,31 +22,112 @@ def test_health_swagger_and_openapi(client, name):
     assert docs.status_code == 200 and "/openapi/" + name + ".json" in docs.text
     schema = client.get("/openapi/" + name + ".json").json()
     assert schema["info"]["title"] == f"F168 {name.capitalize()} Service"
-    assert list(schema["paths"]) == ["/health/" + name]
+    if name == "user":
+        expected_paths = {
+            "/health/user": {"get"},
+            "/api/v1/auth/register": {"post"},
+            "/api/v1/auth/verify-email": {"post"},
+            "/api/v1/auth/resend-verification": {"post"},
+            "/api/v1/auth/login": {"post"},
+            "/api/v1/users/me": {"get", "patch"},
+            "/api/v1/internal/users/{user_id}/verification": {"get"},
+            "/api/v1/internal/users/{user_id}/verified-email": {"get"},
+        }
+        assert {path: set(methods) for path, methods in schema["paths"].items()} == expected_paths
+        schemes = schema["components"]["securitySchemes"]
+        assert schemes["OAuth2PasswordBearer"]["flows"]["password"]["tokenUrl"] == "/api/v1/auth/login"
+        assert schemes["APIKeyHeader"]["name"] == "X-Internal-Token"
+    elif name == "loan":
+        expected_paths = {
+            "/health/loan": {"get"},
+            "/api/v1/loan-products": {"get"},
+            "/api/v1/loan-products/{product_id}": {"get"},
+            "/api/v1/loan-products/{product_id}/preview": {"post"},
+            "/api/v1/loan-applications": {"get", "post"},
+            "/api/v1/loan-applications/{application_id}": {"get"},
+            "/api/v1/loans": {"get"},
+            "/api/v1/loans/{loan_id}": {"get"},
+            "/api/v1/loans/{loan_id}/installments": {"get"},
+            "/api/v1/installments/{installment_id}": {"get"},
+            "/api/v1/admin/loan-products": {"get", "post"},
+            "/api/v1/admin/loan-products/{product_id}": {"patch"},
+            "/api/v1/admin/loan-applications": {"get"},
+            "/api/v1/admin/loans": {"get"},
+            "/api/v1/internal/installments/{installment_id}": {"get"},
+            "/api/v1/internal/installments/{installment_id}/settlements": {"post"},
+        }
+        assert {path: set(methods) for path, methods in schema["paths"].items()} == expected_paths
+    else:
+        expected = {"/health/payment": {"get"}, "/api/v1/payment-otp-requests": {"post"},
+                    "/api/v1/payment-otp-verifications": {"post"}, "/api/v1/payment-transactions": {"get", "post"},
+                    "/api/v1/payment-transactions/{transaction_id}": {"get"}, "/api/v1/admin/payment-transactions": {"get"}}
+        assert {p: set(methods) for p, methods in schema["paths"].items()} == expected
+        for path in expected:
+            if path.startswith("/api"):
+                assert all(op["security"] == [{"OAuth2PasswordBearer": []}] for op in schema["paths"][path].values())
 
 
 @pytest.mark.parametrize("name,path", [
-    ("user", "auth/login"), ("user", "users/me"),
-    ("loan", "loan-products"), ("loan", "loan-applications"), ("loan", "loans"),
-    ("loan", "installments/sample"), ("loan", "admin/loan-products"),
-    ("loan", "admin/loan-applications"), ("loan", "admin/loans"),
     ("payment", "payment-otp-requests"), ("payment", "payment-otp-verifications"),
     ("payment", "payment-transactions"), ("payment", "admin/payment-transactions"),
 ])
 def test_reserved_resource_reaches_owner(client, name, path):
     request_id = str(uuid4())
-    response = client.get("/api/v1/" + path, headers={"X-Request-ID": request_id})
-    # Phase 1 đã nối mạng; 404 từ đúng backend vì nghiệp vụ thuộc phase sau.
-    assert response.status_code == 404
+    method = "POST" if "otp-" in path else "GET"
+    response = client.request(method, "/api/v1/" + path, headers={"X-Request-ID": request_id})
+    assert response.status_code == 401
     assert response.headers["X-Service-Name"] == name
     assert response.headers["X-Request-ID"] == request_id
-    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert response.json()["error"]["code"] == "INVALID_TOKEN"
     assert response.json()["error"]["request_id"] == request_id
+
+
+@pytest.mark.parametrize("method,path,body,status,code", [
+    ("POST", "auth/login", {"data": {"username": "invalid-email", "password": "example-only"}},
+     401, "INVALID_CREDENTIALS"),
+    ("GET", "users/me", {}, 401, "INVALID_TOKEN"),
+    ("PATCH", "users/me", {"json": {"full_name": "F168"}}, 401, "INVALID_TOKEN"),
+    ("POST", "auth/register", {"json": {}}, 422, "VALIDATION_ERROR"),
+    ("POST", "auth/verify-email", {"json": {}}, 422, "VALIDATION_ERROR"),
+    ("POST", "auth/resend-verification", {"json": {}}, 422, "VALIDATION_ERROR"),
+])
+def test_user_routes_reach_phase2_handler(client, method, path, body, status, code):
+    request_id = str(uuid4())
+    response = client.request(method, "/api/v1/" + path, headers={"X-Request-ID": request_id}, **body)
+    assert response.status_code == status
+    assert response.headers["X-Service-Name"] == "user"
+    assert response.headers["X-Request-ID"] == request_id
+    assert response.json()["error"]["code"] == code
+    assert response.json()["error"]["request_id"] == request_id
+
+
+@pytest.mark.parametrize("method,path,status,code", [
+    ("GET", "loan-products", 200, None),
+    ("GET", "loan-applications", 401, "INVALID_TOKEN"),
+    ("POST", "loan-applications", 401, "INVALID_TOKEN"),
+    ("GET", "loans", 401, "INVALID_TOKEN"),
+    ("GET", "installments/sample", 401, "INVALID_TOKEN"),
+    ("GET", "admin/loan-products", 401, "INVALID_TOKEN"),
+    ("POST", "admin/loan-products", 401, "INVALID_TOKEN"),
+    ("GET", "admin/loan-applications", 401, "INVALID_TOKEN"),
+    ("GET", "admin/loans", 401, "INVALID_TOKEN"),
+])
+def test_loan_routes_reach_phase3_handler(client, method, path, status, code):
+    request_id = str(uuid4())
+    response = client.request(method, "/api/v1/" + path, headers={"X-Request-ID": request_id})
+    assert response.status_code == status
+    assert response.headers["X-Service-Name"] == "loan"
+    assert response.headers["X-Request-ID"] == request_id
+    if code is None:
+        assert set(response.json()) == {"items", "total", "limit", "offset"}
+    else:
+        assert response.json()["error"]["code"] == code
+        assert response.json()["error"]["request_id"] == request_id
 
 
 @pytest.mark.parametrize("path", [
     "/api/v1/internal", "/api/v1/internal/", "/api/v1/internal/users/demo/verification",
-    "/api/v1/internal/installments/demo/settlements",
+    "/api/v1/internal/installments/demo/settlements", "/api/v1/internal/users/demo/verified-email",
 ])
 @pytest.mark.parametrize("method", ["GET", "POST"])
 def test_gateway_blocks_internal(client, path, method):

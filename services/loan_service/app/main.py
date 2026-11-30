@@ -8,16 +8,18 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .config import SERVICE_NAME
+from .config import SERVICE_NAME, validate_loan_config
 from .database import engine, initialize_database
 from .dependencies import get_db
 from .errors import configure_http
+from .routers import admin, applications, internal, loans, products
 from .schemas import HealthResponse
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
+        validate_loan_config()
         initialize_database()
         yield
     finally:
@@ -26,13 +28,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=f"F168 {SERVICE_NAME.capitalize()} Service",
-    version="0.1.0",
+    version="0.3.0",
+    description="Gói vay, xét duyệt tự động và settlement nội bộ. Internal chỉ dùng trong mạng service.",
     docs_url=None,
     redoc_url=None,
     openapi_url=f"/openapi/{SERVICE_NAME}.json",
     lifespan=lifespan,
 )
 configure_http(app)
+app.include_router(products.router)
+app.include_router(applications.router)
+app.include_router(loans.router)
+app.include_router(admin.router)
+app.include_router(internal.router)
 
 
 @app.get(f"/docs/{SERVICE_NAME}", include_in_schema=False)

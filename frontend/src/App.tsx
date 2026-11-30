@@ -1,71 +1,72 @@
-import { useEffect, useState } from "react";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "./auth";
+import Health from "./Health";
+import { Login, ProfilePage, Register, VerifyEmail } from "./pages/Account";
+import { ProductDetail, Products } from "./pages/Products";
+import { ApplicationPage, LoanPage, MyLoans } from "./pages/Loans";
+import { Payment } from "./pages/Payment";
+import { History, TransactionPage } from "./pages/History";
+import { Admin } from "./pages/Admin";
+import type { Role } from "./types";
 
-const services = [
-  { id: "user", name: "User Service", database: "f168_user" },
-  { id: "loan", name: "Loan Service", database: "f168_loan" },
-  { id: "payment", name: "Payment Service", database: "f168_payment" },
-];
+function Gate({ role }: { role?: Role }) {
+  const { session } = useAuth();
+  const location = useLocation();
+  if (!session) return <Navigate to="/dang-nhap" replace state={{ next: location.pathname }} />;
+  if (role && session.role !== role) return <Navigate to={session.role === "ADMIN" ? "/quan-tri" : "/khoan-vay"} replace />;
+  return <Outlet />;
+}
 
-type State = "checking" | "ready" | "down";
-const labels = { checking: "Đang kiểm tra", ready: "Sẵn sàng", down: "Chưa sẵn sàng" };
-
-function ServiceRow({ service, revision }: { service: typeof services[number]; revision: number }) {
-  const [state, setState] = useState<State>("checking");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    const timer = window.setTimeout(() => controller.abort(), 8000);
-
-    async function check() {
-      setState("checking");
-      try {
-        const response = await fetch("/health/" + service.id, {
-          signal: controller.signal, cache: "no-store",
-        });
-        if (!response.ok) throw new Error("health");
-        const data = await response.json();
-        const ready = data.service === service.id && data.status === "ok" && data.database === "ok";
-        if (active) setState(ready ? "ready" : "down");
-      } catch {
-        if (active) setState("down");
-      } finally {
-        window.clearTimeout(timer);
-      }
-    }
-    void check();
-    return () => {
-      active = false;
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [service.id, revision]);
-
-  return (
-    <li className="service-row">
-      <div><h3>{service.name}</h3><code>{service.database}</code></div>
-      <span className={"status " + state} role="status"><i />{labels[state]}</span>
-      <a className="doc-link" href={"/docs/" + service.id} aria-label={"Mở Swagger " + service.name}>Swagger <span aria-hidden="true">↗</span></a>
-    </li>
-  );
+function Layout() {
+  const { session, logout } = useAuth();
+  const navigate = useNavigate();
+  return <>
+    <a className="skip-link" href="#content">Đến nội dung</a>
+    <header className="topbar"><div className="topbar-inner">
+      <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true">F</span>
+        <span>F168 <small>Vay trả góp</small></span>
+      </Link>
+      <nav aria-label="Điều hướng chính">
+        <NavLink to="/" end>Gói vay</NavLink>
+        {session?.role === "CUSTOMER" && <><NavLink to="/khoan-vay">Khoản vay của tôi</NavLink><NavLink to="/giao-dich">Lịch sử</NavLink></>}
+        {session?.role === "ADMIN" && <NavLink to="/quan-tri">Quản trị</NavLink>}
+      </nav>
+      <div className="account">
+        {session?.role === "CUSTOMER" && <details className="profile-menu">
+          <summary>Tài khoản <span aria-hidden="true">▾</span></summary>
+          <Link to="/ho-so" onClick={event => { event.currentTarget.closest("details")!.open = false; }}>Hồ sơ của tôi</Link>
+        </details>}
+        {session?.role === "ADMIN" && <span className="role-label">Quản trị viên</span>}
+        {session ? <button className="quiet" onClick={() => { logout(); navigate("/"); }}>Đăng xuất</button>
+          : <Link to="/dang-nhap" className="button primary">Đăng nhập</Link>}
+      </div>
+    </div></header>
+    <main id="content" className="shell" key={session?.userId || "guest"}><Outlet /></main>
+    <footer><div className="shell"><span>F168 · Đồ án Kiến trúc Hướng Dịch vụ</span>
+      <Link to="/he-thong">Trạng thái hệ thống &amp; Swagger</Link></div></footer>
+  </>;
 }
 
 export default function App() {
-  const [revision, setRevision] = useState(0);
-  return (
-    <>
-      <header><div className="container-line"><strong>F168</strong><span className="brand-detail">Loan Installment</span></div></header>
-      <main>
-        <h1>Trạng thái hệ thống</h1>
-        <p className="intro">Kiểm tra kết nối giữa Gateway, từng dịch vụ FastAPI và cơ sở dữ liệu PostgreSQL tương ứng.</p>
-        <section aria-labelledby="services-title">
-          <div className="section-head flex flex-wrap items-center justify-between gap-3">
-            <h2 id="services-title">Dịch vụ</h2>
-            <button type="button" onClick={() => setRevision(revision + 1)}>Kiểm tra lại</button>
-          </div>
-          <ul>{services.map(service => <ServiceRow key={service.id} service={service} revision={revision} />)}</ul>
-        </section>
-      </main>
-    </>
-  );
+  return <Routes><Route element={<Layout />}>
+    <Route index element={<Products />} />
+    <Route path="/goi-vay/:id" element={<ProductDetail />} />
+    <Route path="/dang-nhap" element={<Login />} />
+    <Route path="/dang-ky" element={<Register />} />
+    <Route path="/xac-minh-email" element={<VerifyEmail />} />
+    <Route path="/he-thong" element={<Health />} />
+    <Route element={<Gate role="CUSTOMER" />}>
+      <Route path="/ho-so" element={<ProfilePage />} />
+      <Route path="/khoan-vay" element={<MyLoans />} />
+      <Route path="/khoan-vay/thanh-toan/:id" element={<Payment />} />
+      <Route path="/giao-dich" element={<History />} />
+    </Route>
+    <Route element={<Gate />}>
+      <Route path="/don-vay/:id" element={<ApplicationPage />} />
+      <Route path="/khoan-vay/:id" element={<LoanPage />} />
+      <Route path="/giao-dich/:id" element={<TransactionPage />} />
+    </Route>
+    <Route element={<Gate role="ADMIN" />}><Route path="/quan-tri" element={<Admin />} /></Route>
+    <Route path="*" element={<><h1>Không tìm thấy trang</h1><Link to="/">Về danh sách gói vay</Link></>} />
+  </Route></Routes>;
 }

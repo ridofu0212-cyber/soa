@@ -6,6 +6,7 @@ from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DisconnectionError, OperationalError, TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
@@ -18,6 +19,14 @@ HTTP_ERRORS = {
     405: ("METHOD_NOT_ALLOWED", "Phương thức HTTP không phù hợp."),
     503: ("DATABASE_UNAVAILABLE", "Chưa kết nối được cơ sở dữ liệu."),
 }
+
+
+class ApiError(HTTPException):
+    """Mã lỗi nghiệp vụ và thông báo đều lấy từ code của service."""
+
+    def __init__(self, status_code: int, code: str, message: str, *, headers: dict | None = None):
+        super().__init__(status_code, detail=message, headers=headers)
+        self.code = code
 
 
 def error_response(request: Request, status: int, code: str, message: str) -> JSONResponse:
@@ -60,6 +69,8 @@ def configure_http(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
         code, message = HTTP_ERRORS.get(exc.status_code, ("HTTP_ERROR", "Yêu cầu gặp lỗi."))
+        if isinstance(exc, ApiError):
+            code, message = exc.code, exc.detail
         response = error_response(request, exc.status_code, code, message)
         if exc.headers:
             response.headers.update(exc.headers)
@@ -69,3 +80,10 @@ def configure_http(app: FastAPI) -> None:
     async def invalid_input(request: Request, exc: RequestValidationError) -> JSONResponse:
         # Pydantic có thể giữ giá trị đầu vào trong lỗi, kể cả mật khẩu.
         return error_response(request, 422, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.")
+
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(DisconnectionError)
+    @app.exception_handler(PoolTimeout)
+    async def database_unavailable(request: Request, exc: Exception) -> JSONResponse:
+        code, message = HTTP_ERRORS[503]
+        return error_response(request, 503, code, message)

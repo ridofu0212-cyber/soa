@@ -1,150 +1,63 @@
-# F168 · Loan Installment
+# F168 · Vay trả góp
 
-Đồ án SOA của nhóm hai thành viên. **Phase 1 — Repository Foundation** cung cấp một trang trạng thái và ba service chạy độc lập. Mỗi lần kiểm tra, FastAPI gửi `SELECT 1` tới PostgreSQL của chính service đó. Ở mốc này có **0 bảng nghiệp vụ**. Phase 2/3/4 sẽ lần lượt thêm 4/5/3 bảng.
+Phase 5 tích hợp sáu nhóm màn hình trên API thật của User, Loan và Payment. React/TypeScript/Tailwind chạy dưới Nginx. Ba FastAPI service, ba PostgreSQL độc lập. [PROJECT_SPEC.md v1.2](docs/PROJECT_SPEC.md).
 
-| Mục đích | Tài liệu |
-|---|---|
-| Xem kế hoạch, phụ thuộc, phân công và gate của bảy phase | [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) |
-| Học theo đường đi một request, xem sơ đồ và lộ trình A/B | [Code Walkthrough](docs/CODE_WALKTHROUGH.md) |
-| Tra kết quả đã chạy và phần BLOCKED | [Báo cáo kiểm thử Phase 1](docs/TEST_REPORT_PHASE1.md) |
-| Tra hợp đồng API, schema và 17 quyết định | [PROJECT_SPEC.md v1.2](docs/PROJECT_SPEC.md) |
+**Kiểm thử độc lập cho thành viên nhóm:** [Hướng dẫn nghiệm thu Phase 5 trên Windows](docs/HUONG_DAN_TEST_PHASE5.md).
 
-## Chạy lần đầu trên Windows
+## Nghiệm thu tự động trên Windows
 
-Cần Docker Desktop chạy **Linux containers**, Compose v2 (đã kiểm tra cấu hình với 2.39.4), kết nối mạng cho lần tải image/package đầu tiên và cổng localhost 8080 trống. Python, Node và Nginx nằm trong image. Máy Windows chỉ cần Docker Desktop và PowerShell.
+Mở Docker Desktop ở chế độ Linux containers, PowerShell tại thư mục `f168` vừa giải nén, rồi chạy:
 
-1. Giải nén ZIP. Mở PowerShell trong thư mục `f168` có file `docker-compose.yml`.
-2. Kiểm tra Docker Engine và Compose. Lệnh đầu cần có cả phần Server.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_phase5.ps1
+```
 
-   ```powershell
-   docker version
-   docker compose version
-   ```
+Cần Compose major ≥2 có `up --wait` (bao gồm 5.7.1). Script dùng cổng loopback trống, tên project ngẫu nhiên và secrets tạm, nên không cần `.env`. Nó build, chờ 7 Healthy, chạy seed hai lần, kiểm frontend static/deep link/API, chạy lại 137 tests Phase 4 và dọn project test. Kết quả tự động đạt khi in `Pytest passed: 146` và `Groups: PASS=20 FAIL=0 SKIP=0 BLOCKED=0`. Exit 0 đạt mọi nhóm tự động, exit 1 có FAIL, exit 2 môi trường chặn hoặc nhóm chưa chạy. Lượt xem trình duyệt trên Windows thực hiện theo checklist bên dưới. [Bằng chứng và phiên bản runner](docs/TEST_REPORT_PHASE5.md).
 
-3. Tạo `.env` một lần. Script sinh riêng ba mật khẩu DB, JWT secret và internal token, giữ trống Gmail/Admin/demo. Nếu đã có `.env`, dùng file hiện có.
+Các runner `verify_phase3.ps1`, `verify_phase4.ps1` và `verify_phase4_gmail.ps1` vẫn dùng được. Nhóm đã nghiệm thu Gmail User thật ở Phase 2 và Gmail Payment thật ở Phase 4. [Bằng chứng Phase 4](docs/TEST_REPORT_PHASE4.md).
+
+## Dựng stack demo giữ dữ liệu
+
+1. Tại thư mục **Phase 5** chạy script tạo `.env` một lần. Script sinh mật khẩu cho ba DB và hai secret ngẫu nhiên.
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\init-env.ps1
    ```
 
-   Cũng có thể sao chép `.env.example` thành `.env` và tự điền ba mật khẩu DB khác nhau. Chuỗi hex ngẫu nhiên dễ dùng với phép nội suy của Compose. Chỉ ba mật khẩu DB cần có cho Foundation. Dùng `config -q` để kiểm tra cấu hình mà không in secret.
-
-4. Dùng project name riêng cho bài kiểm tra để các volume test tách khỏi demo. Giữ biến này trong cùng cửa sổ PowerShell.
+2. Điền `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_CUSTOMER_EMAIL`, `DEMO_CUSTOMER_PASSWORD` trong file cục bộ. Dùng hai email khác nhau, mỗi mật khẩu dài ít nhất 8 ký tự. Dùng hộp thư Customer mà nhóm mở được. Muốn thanh toán bằng Gmail thật, điền thêm `SMTP_USERNAME`, `SMTP_APP_PASSWORD`. Tạo App Password tại [Google Account](https://myaccount.google.com/apppasswords) sau khi bật xác minh hai bước. SMTP mặc định Gmail SSL 465. Nếu tài khoản trường không cho tạo App Password, dùng tài khoản thử nghiệm mà nhóm được phép cấu hình. Giữ `.env` riêng và che các giá trị này khi chụp minh chứng.
+3. Dựng stack và seed qua một lệnh.
 
    ```powershell
-   $env:COMPOSE_PROJECT_NAME = "f168_p1test"
-   docker compose config -q
-   docker compose up --build -d --wait --wait-timeout 180
-   docker compose ps
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_phase5_demo.ps1
    ```
 
-   Kỳ vọng 7 container healthy; chỉ gateway publish `127.0.0.1:8080`. Lần sau có thể dùng `docker compose up -d --wait`. Khi đổi project test/demo, dừng project đang giữ cổng 8080 trước.
+   Mở **http://localhost:8085**. Nếu cổng bận, thêm `-Port 18085`. Project mặc định `f168_demo_phase5`; để bắt đầu một bộ dữ liệu khác, dùng project được đặt tên riêng, ví dụ `-Project f168_demo_review -Port 18085`. Dùng lại đúng project, cổng và `.env` cho các lượt tiếp theo. Không chia sẻ mật khẩu của volume sang project Phase cũ. Login dùng email/mật khẩu đã cấu hình, script chỉ in trạng thái seed. Customer demo đã verified, có khoản vay 12.000.000 ₫ / 12 tháng / 12% và ít nhất hai kỳ đến hạn ở lần tạo đầu. Seed chạy lặp giữ nguyên password, gói đã chỉnh và số dư đã thanh toán. Nếu báo xung đột, kiểm tra tài khoản/điều kiện gói hoặc tạo project demo mới cho lượt trình diễn.
 
-5. Mở [trang trạng thái](http://localhost:8080/). Nhấn **Kiểm tra lại**. Cả ba dòng cần hiện **Sẵn sàng**. Bấm **Swagger**, mở thao tác GET, chọn **Try it out** rồi **Execute**. Response phải mang đúng tên service và database có trạng thái ok.
+## Kiểm tra trình duyệt trên Windows
 
-| Mục đích | Đường dẫn qua Gateway |
-|---|---|
-| Trang React / trạng thái riêng của Nginx | `/` và `/health/gateway` |
-| Health có truy vấn DB | `/health/user`, `/health/loan`, `/health/payment` |
-| Swagger UI | `/docs/user`, `/docs/loan`, `/docs/payment` |
-| OpenAPI JSON | `/openapi/user.json`, `/openapi/loan.json`, `/openapi/payment.json` |
-| Internal public | `/api/v1/internal` và mọi đường dẫn bên dưới trả 403 ngay tại Gateway |
+| Vai | Thao tác liên tục | Kết quả |
+|---|---|---|
+| Customer | Đăng nhập bằng Customer demo. Vào **Khoản vay của tôi → Xem khoản vay → Thanh toán kỳ 1**. Gửi mã, nhập OTP nhận trong Gmail, xác minh rồi xác nhận. Xem lịch sử và tải lại trang chi tiết khoản vay. | Giao dịch Thành công, kỳ Đã trả, dư gốc từ 12 triệu còn 11 triệu ở dữ liệu mới. Reload không ghi giao dịch mới. |
+| Admin | Đăng xuất, đăng nhập bằng Admin. Vào **Quản trị**, mở **Khoản vay** và **Giao dịch**, kiểm kỳ và giao dịch vừa thanh toán. Có thể tạo một gói thử, tắt rồi bật lại ngay từ bảng gói. | Admin nhìn thấy kết quả vừa ghi và các gói đã tắt. |
+| Hai vai | Giữ bảng Terminal và vài ảnh UI đã che email riêng, mật khẩu, OTP và token. | Dùng **Trạng thái hệ thống & Swagger** ở chân trang nếu cần đối chiếu health/API. |
 
-Trong Compose, backend nghe cổng 8000 và có `GET /health`, DB nghe cổng 5432. Các cổng đó chỉ dùng trong mạng container. App dùng DNS `user-db`, `loan-db`, `payment-db`. Đã dành route cho các nhóm API public/Admin ở §4.8. Ví dụ `/api/v1/loans` trả 404 JSON từ Loan trong Phase 1; chức năng xem khoản vay thuộc Phase 3.
+Ca mất phản hồi và retry cùng key nằm trong kiểm thử trình duyệt tự động native ở [báo cáo Phase 5](docs/TEST_REPORT_PHASE5.md). Trong demo thật chỉ xin OTP cho kỳ đã chọn. Khi trạng thái chưa rõ, dùng **Gửi lại cùng giao dịch** nếu trang vẫn đang mở, hoặc tra trạng thái/lịch sử sau khi reload. Người vận hành đối soát trong đúng Payment container của project bằng `python reconcile.py` hoặc `python reconcile.py <transaction-id>`.
 
-## Kiểm thử, tra log và restart
+## Giữ hoặc dừng demo
 
-Sau khi stack healthy, chạy trong cùng cửa sổ PowerShell.
+Dùng lệnh sau trong thư mục Phase 5 để dừng và giữ volume của demo mặc định:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1
-curl.exe -i http://localhost:8080/health/loan
-curl.exe -i http://localhost:8080/api/v1/internal/installments/example
+docker compose -p f168_demo_phase5 -f docker-compose.yml -f scripts/compose.phase5-demo.yml down
 ```
 
-Bộ test có 5 test/service và 26 test Gateway. Script dừng với exit code khác 0 khi có lỗi. Health Loan thành công trả HTTP 200 và body sau.
+Có thể chạy lại script demo để phục hồi stack và dữ liệu. Chỉ thêm `--volumes` khi chủ động bỏ toàn bộ dữ liệu của đúng project demo đã xác nhận. Runner nghiệm thu Phase 5 tự dọn project ngẫu nhiên của riêng nó. Tên project hiện trong dòng `Testing ...`; khi lần chạy bị ngắt, đối chiếu tên này qua `docker compose -p <tên-test> ps -a` trước khi dọn.
 
-```json
-{"service":"loan","status":"ok","database":"ok"}
-```
+## Swagger và xử lý lỗi
 
-Dùng cùng request ID để tìm đúng dòng log của cả Gateway và Loan.
+- Các đường dẫn cùng origin gồm `/docs/user`, `/docs/loan`, `/docs/payment` và trang trạng thái `/he-thong`. Ticket và OTP chỉ tồn tại trong bộ nhớ UI. JWT dùng sessionStorage và được xóa khi đăng xuất hoặc API trả 401.
+- Không thấy email? Kiểm SMTP/App Password, hộp Spam và đúng địa chỉ Customer demo. Sau khi sửa cấu hình, chạy lại demo với cùng project và đợi đủ cooldown. Lỗi 429 áp dụng chung các kỳ của cùng Customer.
+- API báo 503? Xem health rồi dò mã yêu cầu. Dùng `docker compose -p f168_demo_phase5 logs payment-service` trong project mặc định. Log mặc định ghi ID, method, status. Dùng `docker compose config -q` để kiểm cấu hình kín.
+- API yêu cầu đăng nhập? Kiểm tra phiên hết hạn và đúng vai Customer/Admin. Nếu thông tin seed không khớp tài khoản đã tạo, script báo xung đột để tránh đổi mật khẩu ngoài ý muốn.
 
-```powershell
-$rid = [guid]::NewGuid().ToString()
-curl.exe -s -H "X-Request-ID: $rid" http://localhost:8080/health/loan
-docker compose logs --no-color gateway loan-service | Select-String -SimpleMatch $rid
-```
-
-Thử lỗi kết nối trên project test. Khi Loan DB dừng, Loan phải trả 503, User vẫn trả 200. Sau khi DB khởi động lại, có thể cần vài giây để healthcheck cập nhật.
-
-```powershell
-docker compose stop loan-db
-curl.exe -i http://localhost:8080/health/loan
-curl.exe -i http://localhost:8080/health/user
-docker compose up -d --wait
-curl.exe -i http://localhost:8080/health/loan
-```
-
-Kiểm chứng volume qua một lần hạ/dựng lại. Hai lần đọc mã định danh cluster PostgreSQL phải bằng nhau.
-
-```powershell
-$before = docker compose exec -T loan-db psql -U f168_loan -d f168_loan -Atc "SELECT system_identifier FROM pg_control_system()"
-if ($LASTEXITCODE -ne 0 -or -not $before) { throw "Khong doc duoc cluster ID ban dau" }
-docker compose down
-docker compose up -d --wait
-$after = docker compose exec -T loan-db psql -U f168_loan -d f168_loan -Atc "SELECT system_identifier FROM pg_control_system()"
-if ($LASTEXITCODE -ne 0 -or $before -ne $after) { throw "Kiem tra volume that bai" }
-docker compose ps
-```
-
-Kết thúc bằng `docker compose down` để giữ volume. Khi thực sự muốn xóa dữ liệu **riêng project test**, dùng `docker compose -p f168_p1test down --volumes` sau khi kiểm tra đúng tên. `create_all()` tạo bảng còn thiếu; đổi cột đã có cần SQL cập nhật hoặc reset DB test có chủ đích.
-
-| Dấu hiệu | Cách xác định nguyên nhân |
-|---|---|
-| Thiếu phần Server của Docker | Khởi động Docker Desktop, đợi Linux Engine sẵn sàng, chạy lại `docker version`. |
-| Compose báo thiếu mật khẩu | Kiểm tra vị trí và ba biến DB trong `.env`, chạy `docker compose config -q`. |
-| Cổng 8080 đang dùng | Kiểm tra `docker ps` và `Get-NetTCPConnection -LocalPort 8080`. Dừng đúng project đang giữ cổng. |
-| Service unhealthy | Chạy `docker compose logs --tail 50 loan-db loan-service`. Nếu đổi mật khẩu sau khi tạo volume, khôi phục đúng mật khẩu hoặc đổi trong PostgreSQL có chủ đích. |
-| 404 khi gọi register/login/loans | Header `X-Service-Name` cho biết request đến service nào. Các API nghiệp vụ nằm trong kế hoạch Phase 2–4. |
-
-## Cây source và vai trò file
-
-```text
-f168/
-  .dockerignore, .env.example, .gitignore, docker-compose.yml, README.md
-  docs/
-    PROJECT_SPEC.md, IMPLEMENTATION_PLAN.md, CODE_WALKTHROUGH.md, TEST_REPORT_PHASE1.md
-  infra/
-    Dockerfile, nginx.conf
-  scripts/
-    init-env.ps1, verify.ps1
-  frontend/
-    package.json, package-lock.json, tsconfig.json, vite.config.ts, copy-swagger.mjs
-    index.html, public/favicon.svg
-    src/main.tsx, src/App.tsx, src/styles.css
-  services/
-    user_service/                 # loan_service và payment_service có cùng cây con
-      .dockerignore, Dockerfile, requirements.txt
-      app/
-        __init__.py, config.py, database.py, dependencies.py, models.py
-        schemas.py, errors.py, main.py
-      tests/test_foundation.py
-    loan_service/
-    payment_service/
-  tests/
-    test_gateway.py
-```
-
-| File | Trách nhiệm |
-|---|---|
-| `docker-compose.yml`, `.env.example`, `scripts/init-env.ps1` | Khai báo container, mạng, thứ tự khởi động, volume và health; tạo cấu hình local. |
-| `infra/Dockerfile`, `infra/nginx.conf` | Build frontend ở stage Node 22, chép static sang Nginx; chọn upstream, chặn internal, thêm request ID. |
-| `frontend/src/main.tsx`, `App.tsx`, `styles.css` | Trang chủ/404, native fetch và giao diện hiển thị DB/Swagger. |
-| `frontend/package*.json`, `vite.config.ts`, `tsconfig.json`, `copy-swagger.mjs` | Khóa dependency, kiểm tra TypeScript, build Vite/Tailwind và đóng gói Swagger để trình duyệt không cần CDN. |
-| `services/*/Dockerfile`, `requirements.txt` | Image độc lập cho từng API; khóa dependency trực tiếp và bắc cầu trên Python 3.13/Linux. |
-| `app/config.py`, `database.py`, `models.py`, `dependencies.py` | Đọc env, tạo URL/engine, kiểm tra DB khi khởi động, giữ metadata và cấp session từng request. |
-| `app/main.py`, `schemas.py`, `errors.py` | Vòng đời FastAPI, Swagger/health, schema response, lỗi chuẩn và log request ID. |
-| `services/*/tests`, `tests/test_gateway.py`, `scripts/verify.ps1` | Kiểm tra từng service với PostgreSQL thật và kiểm tra HTTP qua Gateway. |
-
-Router, hàm nghiệp vụ, seed và reconcile sẽ được thêm ở phase có trách nhiệm tương ứng. Xem Implementation Plan để tra điều kiện nghiệm thu từng phần.
+[Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Code Walkthrough](docs/CODE_WALKTHROUGH.md) · [Báo cáo Phase 1](docs/TEST_REPORT_PHASE1.md) · [Phase 2](docs/TEST_REPORT_PHASE2.md) · [Phase 3](docs/TEST_REPORT_PHASE3.md) · [Phase 4](docs/TEST_REPORT_PHASE4.md) · [Phase 5](docs/TEST_REPORT_PHASE5.md).
