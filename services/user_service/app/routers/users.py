@@ -25,5 +25,5 @@ def patch_me(
     user: User = Depends(require_customer),
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
-    """Sửa họ tên hoặc số điện thoại của chính Customer đang đăng nhập."""
+    """Sửa các trường hồ sơ được phép của chính Customer đang đăng nhập."""
     return auth_service.update_profile(db, user, payload)

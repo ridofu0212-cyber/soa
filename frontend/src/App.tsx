@@ -1,4 +1,5 @@
-import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import Health from "./Health";
 import { Login, ProfilePage, Register, VerifyEmail } from "./pages/Account";
@@ -17,9 +18,34 @@ function Gate({ role }: { role?: Role }) {
   return <Outlet />;
 }
 
+function Home() {
+  const { session } = useAuth();
+  if (session) return <Products />;
+  return <section className="welcome-scene" aria-labelledby="welcome-title">
+    <div className="welcome-copy">
+      <h1 id="welcome-title">Chào mừng đến F168</h1>
+      <p className="intro">Quản lý khoản vay, xem lịch trả góp và theo dõi giao dịch ở một nơi.</p>
+      <div className="actions">
+        <Link className="button primary" to="/dang-nhap">Đăng nhập</Link>
+        <Link className="button secondary" to="/dang-ky">Đăng ký</Link>
+      </div>
+    </div>
+    <img src="/illustrations/welcome.svg" width={520} height={362} alt="" />
+  </section>;
+}
+
+function MissingPage() {
+  const { session } = useAuth();
+  return <><h1>Không tìm thấy trang</h1><Link to="/">{session ? "Về danh sách gói vay" : "Về trang chào mừng"}</Link></>;
+}
+
 function Layout() {
   const { session, logout } = useAuth();
-  const navigate = useNavigate();
+  const location = useLocation();
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (leaving && location.pathname === "/") setLeaving(false);
+  }, [leaving, location.pathname]);
   return <>
     <a className="skip-link" href="#content">Đến nội dung</a>
     <header className="topbar"><div className="topbar-inner">
@@ -27,21 +53,20 @@ function Layout() {
         <span>F168 <small>Vay trả góp</small></span>
       </Link>
       <nav aria-label="Điều hướng chính">
-        <NavLink to="/" end>Gói vay</NavLink>
+        {session && <NavLink to="/" end>Gói vay</NavLink>}
         {session?.role === "CUSTOMER" && <><NavLink to="/khoan-vay">Khoản vay của tôi</NavLink><NavLink to="/giao-dich">Lịch sử</NavLink></>}
         {session?.role === "ADMIN" && <NavLink to="/quan-tri">Quản trị</NavLink>}
       </nav>
       <div className="account">
-        {session?.role === "CUSTOMER" && <details className="profile-menu">
-          <summary>Tài khoản <span aria-hidden="true">▾</span></summary>
-          <Link to="/ho-so" onClick={event => { event.currentTarget.closest("details")!.open = false; }}>Hồ sơ của tôi</Link>
-        </details>}
+        {session?.role === "CUSTOMER" && <Link className="button secondary" to="/ho-so">Hồ sơ của tôi</Link>}
         {session?.role === "ADMIN" && <span className="role-label">Quản trị viên</span>}
-        {session ? <button className="quiet" onClick={() => { logout(); navigate("/"); }}>Đăng xuất</button>
-          : <Link to="/dang-nhap" className="button primary">Đăng nhập</Link>}
+        {session ? <button className="quiet" onClick={() => { setLeaving(true); logout(); }}>Đăng xuất</button>
+          : location.pathname !== "/" && <Link to="/dang-nhap" className="button primary">Đăng nhập</Link>}
       </div>
     </div></header>
-    <main id="content" className="shell" key={session?.userId || "guest"}><Outlet /></main>
+    <main id="content" className="shell" key={session?.userId || "guest"}>
+      {leaving && location.pathname !== "/" ? <Navigate to="/" replace /> : <Outlet />}
+    </main>
     <footer><div className="shell"><span>F168 · Đồ án Kiến trúc Hướng Dịch vụ</span>
       <Link to="/he-thong">Trạng thái hệ thống &amp; Swagger</Link></div></footer>
   </>;
@@ -49,8 +74,7 @@ function Layout() {
 
 export default function App() {
   return <Routes><Route element={<Layout />}>
-    <Route index element={<Products />} />
-    <Route path="/goi-vay/:id" element={<ProductDetail />} />
+    <Route index element={<Home />} />
     <Route path="/dang-nhap" element={<Login />} />
     <Route path="/dang-ky" element={<Register />} />
     <Route path="/xac-minh-email" element={<VerifyEmail />} />
@@ -62,11 +86,13 @@ export default function App() {
       <Route path="/giao-dich" element={<History />} />
     </Route>
     <Route element={<Gate />}>
+      <Route path="/goi-vay" element={<Navigate to="/" replace />} />
+      <Route path="/goi-vay/:id" element={<ProductDetail />} />
       <Route path="/don-vay/:id" element={<ApplicationPage />} />
       <Route path="/khoan-vay/:id" element={<LoanPage />} />
       <Route path="/giao-dich/:id" element={<TransactionPage />} />
     </Route>
     <Route element={<Gate role="ADMIN" />}><Route path="/quan-tri" element={<Admin />} /></Route>
-    <Route path="*" element={<><h1>Không tìm thấy trang</h1><Link to="/">Về danh sách gói vay</Link></>} />
+    <Route path="*" element={<MissingPage />} />
   </Route></Routes>;
 }

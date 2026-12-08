@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 362" fill="none">
+  <defs>
+    <linearGradient id="paper" x1="140" y1="53" x2="393" y2="309" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#d7e8fe"/>
+    </linearGradient>
+    <linearGradient id="wallet" x1="287" y1="191" x2="444" y2="317" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#306de5"/><stop offset="1" stop-color="#132f6d"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff0b5"/><stop offset="1" stop-color="#e9b14e"/>
+    </linearGradient>
+    <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#77a9f0"/></pattern>
+  </defs>
+  <path d="M68 229c-22-45-8-99 21-140 35-51 102-73 164-57 31 8 49 24 79 27 40 3 68-16 100 13 37 33 49 92 18 143-30 50-90 89-180 96C176 317 99 293 68 229Z" fill="#d9e9ff"/>
+  <path d="M39 251c61 75 201 94 327 46 70-27 114-68 114-104" stroke="#90b8f7" stroke-width="2" stroke-dasharray="5 8" stroke-linecap="round"/>
+  <circle cx="96" cy="85" r="26" fill="url(#dots)" opacity=".65"/>
+  <circle cx="442" cy="107" r="23" fill="url(#dots)" opacity=".55"/>
+  <path d="M106 151h-15m7.5-7.5v15M404 73h-18m9-9v18M461 179h-13m6.5-6.5v13" stroke="#5a95ee" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="145" cy="51" r="4" fill="#63a0ef"/><circle cx="424" cy="278" r="5" fill="#93c1fb"/>
+  <ellipse cx="276" cy="319" rx="176" ry="19" fill="#163a73" opacity=".1"/>
+  <!-- Lịch trả góp với các kỳ đã ghi nhận -->
+  <g transform="rotate(-8 243 176)">
+    <rect x="137" y="61" width="229" height="232" rx="22" fill="#18458a" opacity=".13" transform="translate(6 9)"/>
+    <rect x="137" y="61" width="229" height="232" rx="22" fill="url(#paper)" stroke="#a4c5f8" stroke-width="2"/>
+    <path d="M159 61h185a22 22 0 0 1 22 22v28H137V83a22 22 0 0 1 22-22Z" fill="#194689"/>
+    <path d="M186 55v24m130-24v24" stroke="#76adfc" stroke-width="10" stroke-linecap="round"/>
+    <path d="M169 91h45" stroke="#cde4ff" stroke-width="6" stroke-linecap="round"/>
+    <rect x="156" y="129" width="190" height="42" rx="9" fill="#fff"/>
+    <rect x="156" y="181" width="190" height="42" rx="9" fill="#fff"/>
+    <rect x="156" y="233" width="190" height="42" rx="9" fill="#fff"/>
+    <circle cx="181" cy="150" r="12" fill="#c9f1e5"/><circle cx="181" cy="202" r="12" fill="#c9f1e5"/><circle cx="181" cy="254" r="12" fill="#dceaff"/>
+    <path d="m176 150 4 4 7-8m-11 52 4 4 7-8" stroke="#197765" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M181 248v6l4 3" stroke="#3874c6" stroke-width="2.7" stroke-linecap="round"/>
+    <path d="M206 145h60m-60 52h49m-49 52h52" stroke="#557bae" stroke-width="5" stroke-linecap="round"/>
+    <path d="M206 155h28m-28 52h35m-35 52h28" stroke="#b5ccee" stroke-width="4" stroke-linecap="round"/>
+    <path d="M292 150h35m-35 52h35m-35 52h35" stroke="#80a9e2" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- Ví và cụm đồng tiền -->
+  <g transform="rotate(9 367 254)">
+    <rect x="302" y="205" width="113" height="52" rx="8" fill="#b4d1fa" stroke="#779fe4" stroke-width="2" transform="rotate(-16 355 225)"/>
+    <rect x="287" y="219" width="158" height="91" rx="17" fill="url(#wallet)"/>
+    <rect x="293" y="226" width="146" height="77" rx="12" stroke="#86b1ff" stroke-width="1.6" stroke-dasharray="3.5 4"/>
+    <rect x="395" y="246" width="55" height="33" rx="9" fill="#234d9f" stroke="#7ca5f6" stroke-width="1.5"/>
+    <circle cx="411" cy="262.5" r="4.5" fill="#c5deff"/>
+  </g>
+  <g transform="rotate(-12 104 262)">
+    <circle cx="104" cy="262" r="29" fill="#ca963c" opacity=".25" transform="translate(3 5)"/>
+    <circle cx="104" cy="262" r="29" fill="url(#coin)" stroke="#dcab55" stroke-width="2"/>
+    <circle cx="104" cy="262" r="22" stroke="#be8940" stroke-width="1.8"/>
+    <path d="M110 249v26m-5-21h11m-11 5c-11-4-13 15-4 15 5 0 9-4 9-7" stroke="#9c6728" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

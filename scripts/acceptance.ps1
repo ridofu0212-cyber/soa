@@ -2,7 +2,7 @@
 param(
     [ValidateRange(0, 65535)]
     [int]$Port = 0,
-    [ValidateSet('Phase3', 'Phase4', 'Phase5', 'Gmail')]
+    [ValidateSet('Phase3', 'Phase4', 'Phase5', 'Phase51', 'Phase52', 'Gmail')]
     [string]$Mode = 'Phase4'
 )
 
@@ -15,15 +15,22 @@ $groups = @('Docker', 'Compose / 7 Healthy', 'Seed / fixtures', 'User regression
                   'Loan schema / schedule / rollback / C3', 'Payment regression', 'Gateway regression',
                   'Loan HTTP / C1-C2-C3', 'Request-ID across Gateway-Loan-User', 'User outage / recovery',
                   'Test project cleanup')
-if ($Mode -in 'Phase4', 'Phase5') {
+if ($Mode -in 'Phase4', 'Phase5', 'Phase51', 'Phase52') {
     $groups = @($groups[0..9]) + @('Payment PostgreSQL', 'Payment fixtures', 'Payment HTTP C4/C5',
         'Payment User outage', 'Payment Loan outage', 'Loan DB audit', 'Request-ID across four services', 'Test project cleanup')
 } elseif ($Mode -eq 'Gmail') {
     $groups = @('Docker', 'Compose / 7 Healthy', 'Payment fixtures', 'Gmail delivery', 'Payment and replay',
                 'Loan DB audit', 'Test project cleanup')
 }
-if ($Mode -eq 'Phase5') {
+if ($Mode -in 'Phase5', 'Phase51', 'Phase52') {
     $groups = @($groups[0..($groups.Length - 2)]) + @('Demo seed repeat', 'SPA routes and demo APIs', 'Test project cleanup')
+}
+if ($Mode -in 'Phase51', 'Phase52') {
+    $groups = @($groups[0..($groups.Length - 2)]) + @('BR-01 fixed loan terms', 'Test project cleanup')
+}
+if ($Mode -eq 'Phase52') {
+    $groups = @($groups[0..($groups.Length - 2)]) + @('User Profile API', 'User schema upgrade', 'Financial SVG assets',
+        'Test project cleanup')
 }
 foreach ($name in $groups) {
     $results[$name] = [pscustomobject]@{ Status = 'SKIP'; Detail = 'Dependency not ready' }
@@ -165,10 +172,10 @@ try {
 
     $compose = @('compose', '--project-directory', $root, '-f', (Join-Path $root 'docker-compose.yml'),
                  '--env-file', $envFile, '-p', $project)
-    if ($Mode -in 'Phase4', 'Phase5') {
+    if ($Mode -in 'Phase4', 'Phase5', 'Phase51', 'Phase52') {
         $compose += @('-f', (Join-Path $PSScriptRoot 'compose.phase4-test.yml'))
     }
-    if ($Mode -eq 'Phase5') {
+    if ($Mode -in 'Phase5', 'Phase51', 'Phase52') {
         $compose += @('-f', (Join-Path $PSScriptRoot 'compose.phase5-demo.yml'))
         Set-PrivateEnv 'DEMO_CUSTOMER_EMAIL' 'f168-p5-demo@example.com'
         Set-PrivateEnv 'DEMO_CUSTOMER_PASSWORD' (New-Secret)
@@ -198,7 +205,7 @@ try {
     }
     Set-Result 'Compose / 7 Healthy' PASS '7/7 running and healthy'
 
-    if ($Mode -eq 'Phase5') {
+    if ($Mode -in 'Phase5', 'Phase51', 'Phase52') {
         $demoReady = $true
         foreach ($created in 1, 0) {
             $userDemo = Invoke-Docker ($compose + @('exec', '-T', '-e', 'F168_DEMO_SEED=1', 'user-service', 'python', 'seed_demo.py'))
@@ -221,17 +228,17 @@ try {
         $seed2 = Invoke-Docker ($compose + @('exec', '-T', 'loan-service', 'python', 'seed.py'))
         $fixtures = Invoke-Docker ($compose + @('exec', '-T', '-e', 'F168_PHASE3_ISOLATED=1',
                                               'user-service', 'python', '-m', 'tests.phase3_fixture'))
-        $firstSeed = if ($Mode -eq 'Phase5') { 'created=0' } else { 'created=2' }
+        $firstSeed = if ($Mode -in 'Phase5', 'Phase51', 'Phase52') { 'created=0' } else { 'created=2' }
         $seedReady = $seed1.ExitCode -eq 0 -and $seed2.ExitCode -eq 0 -and $fixtures.ExitCode -eq 0 -and
                      $seed1.Output -match $firstSeed -and $seed2.Output -match 'created=0'
         if ($seedReady) {
-            $seedDetail = if ($Mode -eq 'Phase5') { 'Existing demo products retained; Phase 3 fixtures ready' } else { 'Loan seed 2 then 0; verified test Customers and Admin ready' }
+            $seedDetail = if ($Mode -in 'Phase5', 'Phase51', 'Phase52') { 'Existing demo products retained; Phase 3 fixtures ready' } else { 'Loan seed 2 then 0; verified test Customers and Admin ready' }
             Set-Result 'Seed / fixtures' PASS $seedDetail
         } else {
             Set-Result 'Seed / fixtures' FAIL 'Loan seed or User fixtures failed'
         }
 
-        $null = Run-Pytest 'User regression' 35 @('exec', '-T', 'user-service') @('tests')
+        $null = Run-Pytest 'User regression' 35 @('exec', '-T', 'user-service') @('tests/test_foundation.py', 'tests/test_phase2.py')
         $null = Run-Pytest 'Loan schema / schedule / rollback / C3' 26 @(
             'exec', '-T', '-e', 'F168_PHASE3_ISOLATED=1', 'loan-service'
         ) @('tests/test_foundation.py', 'tests/test_schedule.py', 'tests/test_transactions.py')
@@ -278,7 +285,7 @@ try {
         }
     }
     if ($Mode -ne 'Phase3') {
-        if ($Mode -in 'Phase4', 'Phase5') {
+        if ($Mode -in 'Phase4', 'Phase5', 'Phase51', 'Phase52') {
             $null = Run-Pytest 'Payment PostgreSQL' 23 @('exec', '-T', 'payment-service') @('tests/test_payment.py')
         } else {
             $seed = Invoke-Docker ($compose + @('exec', '-T', 'loan-service', 'python', 'seed.py'))
@@ -334,6 +341,30 @@ try {
                     Set-Result $label FAIL 'Dependency did not recover'
                     throw 'Recovery'
                 }
+                # Compose health does not guarantee that the Gateway has refreshed its route.
+                # Wait for the public health endpoint before running dependent HTTP tests.
+                $gatewayReady = $false
+                for ($i = 0; $i -lt 15; $i++) {
+                    $probeStatus = 0
+                    try {
+                        $probe = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$Port/health/$dep"
+                        $probeStatus = [int]$probe.StatusCode
+                    } catch {
+                        if ($_.Exception.Response) {
+                            $probeStatus = [int]$_.Exception.Response.StatusCode
+                        }
+                    }
+                    Write-Host "$serviceName via Gateway: HTTP $probeStatus"
+                    if ($probeStatus -eq 200) {
+                        $gatewayReady = $true
+                        break
+                    }
+                    if ($i -lt 14) { Start-Sleep -Seconds 1 }
+                }
+                if (-not $gatewayReady) {
+                    Set-Result $label FAIL 'Dependency healthy but Gateway recovery check did not reach HTTP 200'
+                    throw 'Gateway recovery'
+                }
             }
             Set-PrivateEnv 'F168_TRACE_ID' ([guid]::NewGuid().ToString())
             $liveOk = Run-Pytest 'Payment HTTP C4/C5' 4 @('exec', '-T', '-e', 'F168_TEST_PASSWORD',
@@ -351,13 +382,26 @@ try {
         if ($audit.ExitCode -eq 0) { Set-Result 'Loan DB audit' PASS 'One operation per fixture; paid amounts and balance verified' }
         else { Set-Result 'Loan DB audit' FAIL 'Loan snapshot or balance assertion failed' }
     }
+    if ($Mode -in 'Phase51', 'Phase52' -and $seedReady) {
+        $null = Run-Pytest 'BR-01 fixed loan terms' 22 @('exec', '-T', '-e', 'F168_PHASE51_ISOLATED=1',
+            '-e', 'F168_TEST_PASSWORD', 'loan-service') @('tests/test_phase5_1_terms.py')
+    }
+    if ($Mode -eq 'Phase52') {
+        $null = Run-Pytest 'User Profile API' 26 @('exec', '-T', '-e', 'F168_PHASE52_ISOLATED=1',
+            '-e', 'F168_GATEWAY_URL=http://gateway:8080', 'user-service') @('tests/test_phase5_2_profile.py')
+        $null = Run-Pytest 'User schema upgrade' 11 @('exec', '-T', '-e', 'F168_PHASE52_ISOLATED=1',
+            'user-service') @('tests/test_phase5_2_schema.py')
+        $null = Run-Pytest 'Financial SVG assets' 4 @('run', '--rm', '--no-deps', '-T',
+            '-e', 'F168_GATEWAY_URL=http://gateway:8080', '-v', './tests:/checks:ro', 'user-service'
+        ) @('/checks/test_phase5_2_assets.py')
+    }
 } catch {
     $reported = @($results.Values | Where-Object { $_.Status -in 'FAIL', 'BLOCKED' })
     if ($reported.Count -eq 0) {
         Set-Result 'Compose / 7 Healthy' FAIL 'Unexpected runner error. Check Docker status and local port.'
     }
 } finally {
-    if ($ownedProject -and $project -match '^f168_(phase3|phase4|phase5|gmail)_test_[0-9a-f]{12}$') {
+    if ($ownedProject -and $project -match '^f168_(phase3|phase4|phase5|phase51|phase52|gmail)_test_[0-9a-f]{12}$') {
         $removed = Invoke-Docker ($compose + @('down', '--volumes', '--remove-orphans'))
         if ($removed.ExitCode -eq 0) {
             Set-Result 'Test project cleanup' PASS 'Removed only resources of this new test project'
@@ -387,7 +431,7 @@ if ($pytestPassed.Count -gt 0) {
     Write-Host "Pytest passed: $total"
 }
 Write-Host ('Groups: ' + ($counts -join ' '))
-if ($Mode -eq 'Phase5') { Write-Host 'Windows browser checklist is separate. See README.md.' }
+if ($Mode -in 'Phase5', 'Phase51', 'Phase52') { Write-Host 'Windows browser checklist is separate. See README.md.' }
 if (@($results.Values | Where-Object Status -eq 'FAIL').Count) { exit 1 }
 if (@($results.Values | Where-Object { $_.Status -in 'BLOCKED', 'SKIP' }).Count) { exit 2 }
 exit 0

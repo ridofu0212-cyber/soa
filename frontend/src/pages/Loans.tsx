@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import type { Application, ApplicationDetail, Installment, Loan, Page } from "../types";
-import { day, Heading, money, Notice, Pager, rate, stamp, Status, Table, useResource } from "../ui";
+import { CustomerCode, day, Heading, money, Notice, Pager, rate, stamp, Status, Table, useResource } from "../ui";
 import { Schedule } from "./Products";
 
 export function ApplicationsTable({ admin = false }: { admin?: boolean }) {
@@ -17,8 +17,8 @@ export function ApplicationsTable({ admin = false }: { admin?: boolean }) {
     {loading && <p role="status">Đang tải đơn vay…</p>}<Notice error={error} />
     {data?.items.length === 0 && <p>Chưa có đơn vay.</p>}
     {data && data.items.length > 0 && <>
-      <Table columns={[...(admin ? ["Khách hàng"] : []), "Ngày gửi", "Số tiền", "Kỳ hạn", "Trạng thái", "Chi tiết"]}>
-        {data.items.map(row => <tr key={row.id}>{admin && <td><code>{row.user_id}</code></td>}<td>{stamp(row.submitted_at)}</td>
+      <Table columns={[...(admin ? ["Mã khách hàng"] : []), "Ngày gửi", "Số tiền", "Kỳ hạn", "Trạng thái", "Chi tiết"]}>
+        {data.items.map(row => <tr key={row.id}>{admin && <td><CustomerCode uuid={row.user_id} /></td>}<td>{stamp(row.submitted_at)}</td>
           <td>{money(row.requested_amount)}</td><td>{row.term_months} tháng</td>
           <td><Status value={row.status} /></td><td><Link to={`/don-vay/${row.id}`}>Xem đơn</Link></td></tr>)}
       </Table><Pager {...data} change={setOffset} />
@@ -38,8 +38,8 @@ export function LoansTable({ admin = false }: { admin?: boolean }) {
     {loading && <p role="status">Đang tải khoản vay…</p>}<Notice error={error} />
     {data?.items.length === 0 && <p>Chưa có khoản vay. {!admin && <Link to="/">Xem các gói vay</Link>}</p>}
     {data && data.items.length > 0 && <>
-      <Table columns={[...(admin ? ["Khách hàng"] : []), "Ngày bắt đầu", "Gốc ban đầu", "Dư nợ gốc", "Trạng thái", "Chi tiết"]}>
-        {data.items.map(row => <tr key={row.id}>{admin && <td><code>{row.user_id}</code></td>}<td>{day(row.loan_start_date)}</td>
+      <Table columns={[...(admin ? ["Mã khách hàng"] : []), "Ngày bắt đầu", "Gốc ban đầu", "Dư nợ gốc", "Trạng thái", "Chi tiết"]}>
+        {data.items.map(row => <tr key={row.id}>{admin && <td><CustomerCode uuid={row.user_id} /></td>}<td>{day(row.loan_start_date)}</td>
           <td>{money(row.principal_amount)}</td><td>{money(row.outstanding_principal)}</td>
           <td><Status value={row.status} /></td><td><Link to={`/khoan-vay/${row.id}`}>Xem khoản vay</Link></td></tr>)}
       </Table><Pager {...data} change={setOffset} />
@@ -48,10 +48,11 @@ export function LoansTable({ admin = false }: { admin?: boolean }) {
 }
 
 export function MyLoans() {
+  const { applicationRevision } = useAuth();
   return <><Heading title="Khoản vay của tôi" detail="Theo dõi dư nợ, các kỳ đến hạn và kết quả đơn đã gửi."
     action={<Link className="button primary" to="/">Xem gói vay</Link>} />
-    <section className="panel"><LoansTable /></section>
-    <section className="panel section-space"><ApplicationsTable /></section>
+    <section className="panel"><LoansTable key={applicationRevision} /></section>
+    <section className="panel section-space"><ApplicationsTable key={applicationRevision} /></section>
   </>;
 }
 

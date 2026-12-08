@@ -4,7 +4,10 @@ import type { Role } from "./types";
 
 const STORAGE = "f168.access";
 type Session = { token: string; userId: string; role: Role; expiresAt: number };
-type Auth = { session: Session | null; login: (email: string, password: string) => Promise<Role>; logout: () => void };
+type Auth = {
+  session: Session | null; login: (email: string, password: string) => Promise<void>; logout: () => void;
+  applicationRevision: number; applicationSaved: (userId: string) => void;
+};
 const Context = createContext<Auth | null>(null);
 
 // Claim chỉ điều hướng UI. API của từng service vẫn kiểm chữ ký và quyền thật.
@@ -22,6 +25,13 @@ function readSession(token: string | null): Session | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(() => readSession(sessionStorage.getItem(STORAGE)));
+  const [revisions, setRevisions] = useState<Record<string, number>>({});
+  // POST có thể hoàn tất sau khi người dùng đã mở trang khoản vay. Đánh dấu đúng user.
+  function applicationSaved(userId: string) {
+    setRevisions(previous => ({ ...previous, [userId]: (previous[userId] ?? 0) + 1 }));
+  }
+  const applicationRevision = session ? revisions[session.userId] ?? 0 : 0;
+
   function logout() {
     sessionStorage.removeItem(STORAGE);
     setSession(null);
@@ -50,9 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!next) throw new Error("Phiên đăng nhập trả về không hợp lệ.");
     sessionStorage.setItem(STORAGE, next.token);
     setSession(next);
-    return next.role;
   }
-  return <Context.Provider value={{ session, login, logout }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ session, login, logout, applicationRevision, applicationSaved }}>{children}</Context.Provider>;
 }
 
 export function useAuth() {

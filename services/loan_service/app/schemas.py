@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 MAX_VND = 2**63 - 1
 PositiveMoney = Annotated[int, Field(strict=True, gt=0, le=MAX_VND)]
+ALLOWED_TERMS = (3, 6, 12)
 Term = Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)]
 Rate = Annotated[Decimal, Field(ge=0, lt=10_000, max_digits=10, decimal_places=6)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150, pattern=r"^[^\x00-\x1f\x7f]+$")]
@@ -57,9 +58,11 @@ class ProductCreate(BaseModel):
 
     @field_validator("allowed_terms_months")
     @classmethod
-    def distinct_terms(cls, value: list[int]) -> list[int]:
+    def validate_product_terms(cls, value: list[int]) -> list[int]:
         if len(value) != len(set(value)):
             raise ValueError("Kỳ hạn không được trùng.")
+        if any(term not in ALLOWED_TERMS for term in value):
+            raise ValueError("Kỳ hạn phải thuộc 3, 6, 12 tháng.")
         return value
 
 
@@ -86,8 +89,8 @@ class ProductPatch(BaseModel):
 
     @field_validator("allowed_terms_months")
     @classmethod
-    def distinct_terms(cls, value):
-        return ProductCreate.distinct_terms(value)
+    def validate_product_terms(cls, value: list[int]) -> list[int]:
+        return ProductCreate.validate_product_terms(value)
 
 
 class ProductResponse(BaseModel):

@@ -1,12 +1,12 @@
 # PROJECT_SPEC.md — F168 Loan Installment
 
-**Phiên bản:** v1.2 — Final SSOT
+**Phiên bản:** v1.2.2 — Bổ sung Phase 5.2 trên Final SSOT v1.2 và bản v1.2.1
 **Trạng thái:** Baseline cuối cùng được nhóm phê duyệt: kế thừa v1.0/v1.1 và tích hợp đủ 17 quyết định T01–T12, Bổ sung 1–5. Chưa phải bằng chứng source đã chạy hoặc test đã PASS.
-**Ngày:** 24/11/2026  
+**Ngày:** 24/11/2026 (v1.2), bổ sung 05/12/2026 (v1.2.1, v1.2.2)
 **Repository:** https://github.com/ridofu0212-cyber/soa (`main`)  
 **Đối tượng:** Hai thành viên nhóm và ChatGPT Work mode.
 
-**SSOT:** v1.2 thay thế v0.1/v1.0/v1.1 và là đặc tả độc lập để bàn giao Work mode. Thứ tự ưu tiên: quyết định mới nhất được nhóm xác nhận → SPEC này → `F168_BUSINESS_RULES_ERD_API.md` → `F168_PROJECT_PLAN.md` và `IMPLEMENTATION_ROADMAP.md`. `Loan_Pay(1).zip` (Loan_Pay.zip cũ) chỉ tham khảo, không phải source chính thức. Không thêm feature, bảng, framework hoặc service ngoài baseline. Các lựa chọn triển khai chưa định lượng được ghi và kiểm chứng theo §7.4, không tự coi là quyết định nghiệp vụ đã phê duyệt. Nếu thiếu môi trường hoặc quyết định thực sự ảnh hưởng nghiệp vụ/bảo mật/contract đã chốt, ghi BLOCKED cho phần phụ thuộc, tiếp tục phần độc lập. Không đổi baseline để giảm số dòng code.
+**SSOT:** v1.2.2 kế thừa v1.2.1 và v1.2, bản thay thế v0.1/v1.0/v1.1 và là đặc tả độc lập để bàn giao Work mode. Thứ tự ưu tiên: quyết định mới nhất được nhóm xác nhận → SPEC này → `F168_BUSINESS_RULES_ERD_API.md` → `F168_PROJECT_PLAN.md` và `IMPLEMENTATION_ROADMAP.md`. `Loan_Pay(1).zip` (Loan_Pay.zip cũ) chỉ tham khảo, không phải source chính thức. Không thêm feature, bảng, framework hoặc service ngoài baseline. Các lựa chọn triển khai chưa định lượng được ghi và kiểm chứng theo §7.4, không tự coi là quyết định nghiệp vụ đã phê duyệt. Nếu thiếu môi trường hoặc quyết định thực sự ảnh hưởng nghiệp vụ/bảo mật/contract đã chốt, ghi BLOCKED cho phần phụ thuộc, tiếp tục phần độc lập. Không đổi baseline để giảm số dòng code.
 
 ## 1. TỔNG QUAN DỰ ÁN
 
@@ -76,7 +76,7 @@ Không Django, Flask, Node backend, AsyncSession, async DB, BaseRepository, gene
 ### 2.2. Quy chuẩn runtime và bảo mật
 
 - SQLAlchemy 2.0 `select()`, `Session.execute()`, `with_for_update()`, `flush()`, `commit()`, `rollback()` tường minh. Session riêng mỗi request, đóng sau xử lý; không chia sẻ threads. Sync FastAPI vẫn xử lý nhiều request đồng thời.
-- Import models, chờ DB healthy rồi create_all khi startup; seed idempotent. create_all không ALTER bảng cũ: khi thay schema, hướng dẫn SQL cập nhật hoặc reset riêng DB demo/test có chủ đích, không auto drop_all hay xóa volume thật.
+- Import models, chờ DB healthy rồi create_all khi startup; seed idempotent. create_all tạo bảng còn thiếu. Nâng profile v1.2.2 bằng DDL giới hạn ở User DB theo §5.1, cùng transaction startup. Giữ volume và sao lưu trước khi nâng bản demo.
 - UUID cho IDs; VND nguyên BIGINT; NUMERIC(10,6)/Decimal cho rate, rate API string như `"0.12"`; không float cho tiền. Timestamp TIMESTAMPTZ/ISO-8601 UTC; ngày nghiệp vụ lấy theo `Asia/Ho_Chi_Minh` và lưu due_date dạng DATE. Không dùng ngày UTC thay cho ngày nghiệp vụ Việt Nam.
 - Config/credentials qua env; `.env.example` chỉ placeholder, `.env` không commit. JWT secret riêng Internal Token. Internal API chỉ trong private network, chặn ở Nginx, không frontend gọi. So sánh token nội bộ an toàn (ví dụ `hmac.compare_digest`). HS256 dùng secret chung cho xác minh; chỉ User cấp JWT theo thiết kế.
 - Gmail, Admin, demo Customer và toàn bộ secrets cung cấp qua `.env` riêng; không đưa giá trị thật vào SPEC, GitHub, chat, test report hoặc log. `.env.example` gồm SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_APP_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_CUSTOMER_EMAIL, DEMO_CUSTOMER_PASSWORD, JWT_SECRET_KEY, INTERNAL_TOKEN và cấu hình kết nối DB/service cần thiết, chỉ placeholder cho bí mật. Không dùng secret mặc định yếu.
@@ -144,7 +144,9 @@ User `seed.py`: 1 Admin từ env, password hash. Loan `seed.py`: đúng 2 gói A
 | Vay Tiêu Dùng Nhanh | 5000000 | 30000000 | [3, 6, 12] | `"0.12"` |
 | Hỗ Trợ Lãi Suất 0% | 2000000 | 10000000 | [3, 6] | `"0.00"` |
 
-Product dùng `is_active` boolean; chỉ ACTIVE hiển thị public. Admin tạo/sửa/bật-tắt gói, validate min/max, rate không âm, kỳ hạn dương. Customer chỉ gửi product_id, requested_amount, term_months.
+Product dùng `is_active` boolean; chỉ ACTIVE hiển thị public. Admin tạo/sửa/bật-tắt gói, validate min/max, rate không âm và kỳ hạn theo BR-01. Customer chỉ gửi product_id, requested_amount, term_months.
+
+**BR-01 (v1.2.1).** Kỳ hạn cấp mới thuộc {3, 6, 12} tháng và phải được gói hỗ trợ. ProductCreate/ProductPatch chỉ nhận danh sách không rỗng, không trùng, mỗi phần tử là số nguyên strict thuộc tập. POST/PATCH sai hoặc truyền null trả 422. PATCH bỏ trường giữ danh sách đã lưu. Preview và application giữ schema số nguyên dương strict. Kỳ hạn dương nằm ngoài tập hoặc ngoài gói trả `TERM_NOT_ALLOWED` theo policy, 400 cho preview và 201 REJECTED cho application, không tạo loan/kỳ. Giữ thứ tự kiểm tra trạng thái gói, hạn mức rồi kỳ hạn. Áp dụng cả với gói legacy. Lịch, snapshot và dữ liệu hiện hữu giữ nguyên.
 
 Ba điều kiện duyệt: user ACTIVE và verified; gói ACTIVE + amount trong min/max + term hỗ trợ; chưa có khoản vay ACTIVE. MAX_ACTIVE_LOANS=1 qua env; v1 chỉ chấp nhận 1 do partial unique index cố định (nếu tăng phải đổi thiết kế). Phân biệt HTTP error và REJECTED: JWT sai 401; không đủ quyền/account không hợp lệ 403; request malformed/sai kiểu/số tiền không dương 422; product không tồn tại 404; dependency lỗi 503 (không kết luận từ chối); request hợp cấu trúc nhưng trượt chính sách gói/giới hạn ACTIVE lưu REJECTED và code/reason, không tạo loan/kỳ. Tạo Application hợp cấu trúc trả 201, kể cả REJECTED; mã lỗi ổn định theo §4.8, không tạo loan/kỳ khi REJECTED.
 
@@ -230,7 +232,7 @@ Mọi route dưới đây tương đối với prefix. Không giữ API cũ Loan
 | User | POST | `/auth/verify-email` | Public, verify |
 | User | POST | `/auth/resend-verification` | Public, resend |
 | User | POST | `/auth/login` | Public, cấp JWT |
-| User | GET/PATCH | `/users/me` | Customer, profile |
+| User | GET/PATCH | `/users/me` | Customer, hồ sơ của người gọi theo JWT. GET/PATCH trả thêm date_of_birth và address từ v1.2.2. |
 | User | GET | `/internal/users/{user_id}/verification` | Internal, ACTIVE/verified |
 | User | GET | `/internal/users/{user_id}/verified-email` | Internal, email verified |
 | Loan | GET | `/loan-products`, `/loan-products/{product_id}` | Public/Customer, ACTIVE |
@@ -272,11 +274,15 @@ Loan tính `is_payable`, Payment không viết lại nghiệp vụ eligibility. 
 
 HTTP 400 nghiệp vụ/input; 401 unauthenticated; 403 forbidden; 404 không tồn tại/không thuộc quyền; 409 conflict/idempotency; 422 validation; 429 rate limit; 500 unexpected; 503 dependency unavailable. 202 chỉ khi thực sự async và có resource truy vấn. Error handler thống nhất Pydantic/HTTP errors, không lộ traceback/secrets.
 
+**BR-02 (v1.2.2).** GET/PATCH `/users/me` trả `user_id`, `full_name`, `email`, `phone`, `date_of_birth`, `address`, `updated_at`. Email đến từ `users` và chỉ đọc. PATCH nhận họ tên, số điện thoại, ngày sinh, địa chỉ. Trường bỏ qua giữ nguyên. Gửi `null` để xóa phone/date_of_birth/address. Họ tên không nhận null, không nhận field ngoài hợp đồng. Ngày sinh là chuỗi YYYY-MM-DD hợp lệ theo lịch, không sau hôm nay tại Asia/Ho_Chi_Minh; không nhận timestamp, số hay bool. Địa chỉ là chuỗi, trim ngoài, dài 1–255 ký tự sau trim, không ký tự điều khiển. Validation lỗi trả 422 trước khi ghi. Chỉ chủ hồ sơ được xem và sửa; không log payload hay đưa hai trường mới tới Admin, Loan hoặc Payment.
+
+**BR-03 (v1.2.2).** Đăng ký giữ email, password, full_name. Có thể bổ sung hồ sơ sau đăng nhập. Hồ sơ tùy chọn chưa điền không đổi quyền login, nộp đơn hay thanh toán, không thêm điều kiện tuổi. Seed demo giữ dữ liệu hồ sơ đã lưu.
+
 ### 4.9. Frontend — 6 nhóm màn hình, không tăng scope
 
 | Nhóm | Chức năng |
 |---|---|
-| 1 Authentication | Register/verify/resend/login/logout; profile menu/modal |
+| 1 Authentication | Register/verify/resend/login/logout; link Hồ sơ của tôi cho Customer |
 | 2 Products & Application | List/detail, form amount/term, preview từ backend, kết quả APPROVED/REJECTED |
 | 3 My Loans | Gộp dashboard, dư nợ, đơn đã gửi, kỳ PAID/UNPAID/OVERDUE và eligibility |
 | 4 Payment | Gửi OTP, nhập mã, xác nhận, key ổn định, PENDING/retry/đối soát |
@@ -284,6 +290,12 @@ HTTP 400 nghiệp vụ/input; 401 unauthenticated; 403 forbidden; 404 không t�
 | 6 Admin | Tạo/sửa/bật-tắt gói, cả inactive; theo dõi đơn/loan/kỳ/giao dịch, không admin user |
 
 Fintech/banking nền sáng navy/blue, rõ ràng, bảng/form đơn giản, loading/error/empty/responsive cơ bản, không animation/statistics phức tạp. Native fetch, React Router, useState/useEffect/Context; JWT lưu sessionStorage và xóa khi logout/401, không localStorage. OTP/vé chỉ giữ trong memory. API relative `/api/v1` qua Gateway. `crypto.randomUUID()` sinh key một lần mỗi giao dịch logic (localhost/HTTPS); giữ key và payload trong memory khi retry, có thể giữ key và installment ID không nhạy cảm trong sessionStorage để nhận diện sau refresh. Không lưu OTP/vé thô lâu dài. Nếu refresh mất vé, xem history/trạng thái kỳ/giao dịch hiện có trước, không tự retry bằng payload khác hoặc sinh key mới mù quáng. Khi trạng thái chưa rõ, dùng recovery vận hành; không bắt user tái xác thực để hoàn tất operation cũ. Không Redux, Axios, React Query.
+
+**Vai trò trên giao diện (v1.2.1).** Guest vào trang chào mừng, có Đăng nhập/Đăng ký và link trạng thái hệ thống. Danh sách/chi tiết gói trên frontend yêu cầu phiên đăng nhập. Customer mặc định vào Khoản vay của tôi, Admin vào Quản trị. Cả hai vai xem gói ACTIVE và preview; chỉ Customer nộp đơn, thanh toán và mở hồ sơ của mình. Ba API gói/preview ở §4.8 giữ quyền Public. Admin quản lý cả gói đã tắt; sửa thông tin từ form giữ nguyên trạng thái, Bật/Tắt là thao tác riêng.
+
+**Giao diện Phase 5.1.** Mật khẩu có nút hiện/ẩn. Kỳ hạn gói là checkbox 3/6/12; Customer chọn một kỳ hợp lệ theo gói. Admin nhập phần trăm năm và gửi chuỗi Decimal tỷ lệ chính xác. Các ô VND nhập số nguyên hoặc nhóm nghìn, API nhận số nguyên. Bảng Admin rút gọn user UUID thành KH-XXXXXXXX, có xem/copy UUID đầy đủ; dùng định danh đầy đủ cho nghiệp vụ. Dấu thời gian hiển thị DD/MM/YYYY HH:mm:ss ở Asia/Ho_Chi_Minh, còn date-only là DD/MM/YYYY. Danh sách đơn tự đọc lại sau khi nộp thành công, kể cả REJECTED, và giữ các nút tải lại hiện hữu.
+
+**Visual Phase 5.2.** UI-16 đặt form login ưu tiên và minh họa tài chính responsive. UI-17 thêm dải banner nhỏ có minh họa trên danh sách Gói vay, thay phần quyết định bỏ banner của UI-13, vẫn không có hero lớn. UI-18 thêm minh họa tại Welcome, giữ hai CTA và gate frontend. UI-19 làm rõ năm trường hồ sơ và giữ email chỉ đọc. SVG nội bộ đi cùng bản build; cả ba API gói/preview vẫn Public.
 
 ## 5. DATABASE SCHEMA — 12 BẢNG, 3 DB
 
@@ -294,11 +306,13 @@ Giữ schema đã chốt; không giảm bảng để đơn giản hóa. Ký hi�
 | Bảng | Field/type/constraint |
 |---|---|
 | users | id U PK; email V UQ; password_hash V; role V; status V; email_verified Bool; created_at T; updated_at T |
-| user_profiles | id U PK; user_id U FK→users.id UQ; full_name V; phone V; updated_at T |
+| user_profiles | id U PK; user_id U FK→users.id UQ; full_name V; phone V; date_of_birth D NULL; address VARCHAR(255) NULL; updated_at T |
 | otp_codes | id U PK; user_id U FK→users.id; purpose V; otp_hash V; expires_at T; attempts I; consumed Bool; created_at T |
 | refresh_tokens | id U PK; user_id U FK→users.id; token_hash V; expires_at T; revoked_at T (giữ bảng, không dùng flow v1) |
 
 Users 1–1 profiles, 1–N OTP/refresh; attempts không âm; OTP expiry bắt buộc.
+
+**DB-01 (v1.2.2).** Startup User chạy `create_all` rồi kiểm tra schema `user_profiles`, trong cùng transaction trước khi nhận request. Tuần tự hóa startup bằng advisory lock theo giao dịch. Chỉ thêm cột còn thiếu bằng DDL cố định `ADD COLUMN IF NOT EXISTS` và kiểm lại. Cột có sẵn phải đúng kiểu, nullable và không có mặc định. Xung đột hoặc lỗi DDL dừng startup và rollback. Hai cột mới là NULL với hồ sơ cũ và hồ sơ mới chưa điền. Giữ khóa, các cột cũ và dữ liệu trong cả ba DB. Sao lưu trước khi cập nhật demo.
 
 ### 5.2. Loan DB (5, A học)
 
@@ -363,6 +377,7 @@ Sơ đồ tổng hợp quan hệ nội bộ; Phase 7 xuất ERD đầy đủ t�
 | Email | VARCHAR(255), UNIQUE, chuẩn hóa strip/lowercase |
 | Password/OTP hash | VARCHAR(255) |
 | Full name / phone | VARCHAR(150) / VARCHAR(20) nullable |
+| Date of birth / address | DATE nullable / VARCHAR(255) nullable, không DEFAULT |
 | Status/role | VARCHAR(32) + CHECK theo state machine; users ACTIVE/INACTIVE và CUSTOMER/ADMIN |
 | Tiền / rate | BIGINT VND / NUMERIC(10,6), Decimal ROUND_HALF_UP |
 | Idempotency-Key / fingerprint | VARCHAR(64) / VARCHAR(64), fingerprint SHA-256 hex |
@@ -370,7 +385,7 @@ Sơ đồ tổng hợp quan hệ nội bộ; Phase 7 xuất ERD đầy đủ t�
 | Timestamp / due_date / allowed terms | TIMESTAMPTZ UTC / DATE / JSONB |
 | Authorization | UUID nullable UNIQUE và TIMESTAMPTZ nullable; cùng NULL hoặc cùng có giá trị, chỉ tồn tại khi consumed=true |
 
-Nullability/default theo vòng đời: thông tin định danh/FK bắt buộc và dữ liệu tài chính cốt lõi không NULL; `phone`, `revoked_at`, `paid_at`, `completed_at`, `decided_at` khi chưa quyết định, `rejection_code/rejection_reason` khi không bị từ chối, `failure_code` khi chưa thất bại, error_summary khi không có lỗi, hai cột authorization cho phép NULL theo trạng thái. Paid amounts khởi tạo 0, OTP attempts=0/consumed=false, email_verified=false cho customer mới; thời điểm tạo/cập nhật dùng UTC. Không cascade xóa lịch sử khoản vay/giao dịch, không triển khai xóa cứng nghiệp vụ. Chi tiết độ dài field khác, index phụ, defaults kỹ thuật và FK on-delete không ảnh hưởng lịch sử do Work mode ghi trong data dictionary và kiểm thử; không tự thêm bảng hoặc thay đổi constraint đã chốt.
+Nullability/default theo vòng đời: thông tin định danh/FK bắt buộc và dữ liệu tài chính cốt lõi không NULL; `phone`, `date_of_birth`, `address`, `revoked_at`, `paid_at`, `completed_at`, `decided_at` khi chưa quyết định, `rejection_code/rejection_reason` khi không bị từ chối, `failure_code` khi chưa thất bại, error_summary khi không có lỗi, hai cột authorization cho phép NULL theo trạng thái. Paid amounts khởi tạo 0, OTP attempts=0/consumed=false, email_verified=false cho customer mới; thời điểm tạo/cập nhật dùng UTC. Không cascade xóa lịch sử khoản vay/giao dịch, không triển khai xóa cứng nghiệp vụ. Chi tiết độ dài field khác, index phụ, defaults kỹ thuật và FK on-delete không ảnh hưởng lịch sử do Work mode ghi trong data dictionary và kiểm thử; không tự thêm bảng hoặc thay đổi constraint đã chốt.
 
 ## 6. QUY CHUẨN CODE, CẤU TRÚC ĐƠN GIẢN VÀ TRIỂN KHAI
 
@@ -554,6 +569,10 @@ Phase 0 đã chốt baseline v1.2 (17/17 quyết định). Kiểm tra repo trư�
 
 Mỗi phase: checklist + điều kiện → viết code → run/test → sửa lỗi → cập nhật README/roadmap/walkthrough/evidence → commit/PR nếu có quyền. Giữ thứ tự Phase 1–7 và quality gates, không bỏ qua gate. Nếu môi trường Work không có Docker/Gmail/PostgreSQL hoặc credentials, ghi BLOCKED cho gate/task liên quan, ghi lệnh cần chạy trên máy nhóm và tiếp tục phần độc lập có thể kiểm thử; không đánh dấu toàn phase PASS/DONE. Ví dụ User code/mock SMTP tests có thể hoàn thành nhưng Gmail smoke vẫn BLOCKED; Loan code/test độc lập được tiếp tục. Không coi mock là OTP thật. Nghiệm thu toàn MVP chỉ khi mọi gate bắt buộc được kiểm chứng. Không push/ghi đè branch đồng đội nếu chưa được cho phép. Trạng thái NOT STARTED/IN PROGRESS/BLOCKED/DONE; DONE cần source, evidence test, docs cập nhật.
 
+**Nghiệm thu bổ sung Phase 5.1.** Chạy hồi quy Phase 5 và ca BR-01 trên PostgreSQL thật, browser hai vai và kiểm Guest, form, gói legacy, trạng thái, mã khách hàng, thời gian và tải lại đơn. Giữ bằng chứng Windows/gmail từng phase riêng. Phase 5.1 thuộc Phase 5 trong kế hoạch bảy phase.
+
+**Nghiệm thu bổ sung Phase 5.2.** Giữ hồi quy Phase 5.1. Thêm API profile và nâng schema trên PostgreSQL thật (mới, legacy, nâng lặp, xung đột, rollback). Chromium kiểm ảnh local, bố cục và hồ sơ qua API thật. Chạy runner cô lập trên Windows trước khi chốt nghiệm thu.
+
 ### 6.5. Test checklist và Definition of Done
 
 | Test | Điều kiện |
@@ -590,7 +609,7 @@ Mock SMTP trong automated test được phép; phải có smoke test nhận Gmai
 | loanpay/payment_service/app/loan_client.py và routers/payments.py (trong Loan_Pay.zip) | Tham khảo REST client và workflow, không copy route/token/debug OTP cũ |
 | loanpay/docs/ARCHITECTURE.md, docker-compose.yml, gateway/nginx.conf, tests/ (trong Loan_Pay.zip) | Tham khảo kiến trúc/triển khai/test, chưa kiểm chứng chạy |
 | PROJECT_SPEC.md v0.1/v1.0; PROJECT_SPEC (2).md v1.1 | Baseline lịch sử, v1.2 thay thế; không cần dùng bản cũ để code |
-| PROJECT_SPEC.md v1.2 | Final SSOT hiện tại |
+| PROJECT_SPEC.md v1.2 | Final SSOT gốc. v1.2.1 bổ sung Phase 5.1; v1.2.2 bổ sung Phase 5.2 |
 
 ### 7.2. Nguồn môn học (link, không phải file upload)
 
@@ -624,6 +643,15 @@ Giữ toàn bộ baseline v1.0/v1.1: 3 FastAPI service, 12 bảng/3 DB, Equal Pr
 | Bổ sung 3 | C1 hai operation độc lập tại Loan internal API; E2E vé/idempotency riêng | §4.7 |
 | Bổ sung 4 | Gate thiếu SMTP/Docker BLOCKED; tiếp tục phần độc lập, không báo cả phase PASS | §6.4 |
 | Bổ sung 5 | Cấu trúc v1.1; tách file nghiệp vụ nếu cần, không thêm layer/framework | §6.2–6.3 |
+| Bổ sung v1.2.1 · BR-01 | Kỳ hạn gói và khoản vay mới thuộc 3/6/12, giữ status contract và dữ liệu cũ | §4.2 |
+| Bổ sung v1.2.1 · UI/BUG | Điều hướng theo phiên, tinh chỉnh form/format và cập nhật danh sách đơn. Quyền API giữ theo T08 | §4.9, §6.4 |
+| Bổ sung v1.2.2 · UI-16 | Login hai cột, minh họa tài chính, mobile ưu tiên form | §4.9 |
+| Bổ sung v1.2.2 · UI-17 | Dải Gói vay nhỏ, giữ card bên dưới và quyền xem gói của Admin | §4.9 |
+| Bổ sung v1.2.2 · UI-18 | Minh họa Guest Welcome, giữ CTA và gate frontend | §4.9 |
+| Bổ sung v1.2.2 · UI-19 | Hồ sơ năm trường, email chỉ đọc, ba trường tùy chọn | §4.9 |
+| Bổ sung v1.2.2 · BR-02 | Hai trường profile trong API hiện có, validation và sở hữu theo JWT | §4.8 |
+| Bổ sung v1.2.2 · DB-01 | Nâng hai cột tại startup, bảo toàn dữ liệu, rollback lỗi | §5.1 |
+| Bổ sung v1.2.2 · BR-03 | Register giữ 3 trường, bổ sung hồ sơ sau đăng nhập, không đổi xét duyệt | §4.8 |
 
 ### 7.4. Quy tắc triển khai và bàn giao (không còn danh sách TBD cũ)
 
@@ -634,4 +662,4 @@ Cả 17 nhóm quyết định đã được phê duyệt và tích hợp vào c�
 - Credentials thật, khả năng truy cập Docker/PostgreSQL và Gmail là điều kiện môi trường, không phải lựa chọn stack. Dùng placeholder và mock đúng phạm vi cho phần độc lập; báo BLOCKED các gate chưa kiểm chứng; không ghi bí mật vào source/tài liệu.
 - Mọi minh chứng phải đến từ source và test thực tế; Phase 1 bắt đầu trước, Phase 2–7 theo thứ tự và quy tắc ngoại lệ §6.4.
 
-**Bàn giao Work mode:** đọc SPEC v1.2, ZIP F168, LoanPay cũ chỉ tham khảo, rubric/tin nhắn và Unit 18–21. Lập Implementation Plan theo Phase 1–7, kiểm tra cây repo, bắt đầu Phase 1 Foundation và kiểm chứng gate. Giữ 17 quyết định đã chốt; ghi BLOCKED đúng thực tế. Không tăng service/tầng/framework hoặc sao chép code cũ làm lệch nghiệp vụ. Mục tiêu cuối là MVP chạy thật và hai sinh viên đọc hiểu source theo phần A/B, cùng giải thích giao tiếp liên service. Không cần đọc lại SPEC cũ để code.
+**Bàn giao Work mode:** đọc SPEC v1.2.2, ZIP F168, LoanPay cũ chỉ tham khảo, rubric/tin nhắn và Unit 18–21. Lập Implementation Plan theo Phase 1–7, kiểm tra cây repo, bắt đầu Phase 1 Foundation và kiểm chứng gate. Giữ 17 quyết định đã chốt; ghi BLOCKED đúng thực tế. Không tăng service/tầng/framework hoặc sao chép code cũ làm lệch nghiệp vụ. Mục tiêu cuối là MVP chạy thật và hai sinh viên đọc hiểu source theo phần A/B, cùng giải thích giao tiếp liên service. Không cần đọc lại SPEC cũ để code.

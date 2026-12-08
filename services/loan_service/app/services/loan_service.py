@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import ApiError
 from ..models import Installment, Loan, LoanApplication, LoanProduct, utc_now
-from ..schemas import ApplicationRequest, ApplicationResponse, ApplicationSummary
+from ..schemas import ALLOWED_TERMS, ApplicationRequest, ApplicationResponse, ApplicationSummary
 from ..schemas import InstallmentResponse, LoanResponse, Page, PreviewRequest, PreviewResponse
 from ..schemas import ProductCreate, ProductPatch, ProductResponse, ScheduleRow
 from .schedule import business_date, calculate_installment_schedule
@@ -56,7 +56,8 @@ def product_rejection(product: LoanProduct, payload: PreviewRequest) -> tuple[st
         return "PRODUCT_INACTIVE", "Gói vay hiện không hoạt động."
     if not product.min_amount <= payload.requested_amount <= product.max_amount:
         return "AMOUNT_OUT_OF_RANGE", "Số tiền nằm ngoài hạn mức của gói vay."
-    if payload.term_months not in product.allowed_terms_months:
+    # Dữ liệu gói cũ có thể còn kỳ hạn ngoài tập. Chỉ chặn yêu cầu vay mới.
+    if payload.term_months not in ALLOWED_TERMS or payload.term_months not in product.allowed_terms_months:
         return "TERM_NOT_ALLOWED", "Gói vay không hỗ trợ kỳ hạn này."
     return None
 

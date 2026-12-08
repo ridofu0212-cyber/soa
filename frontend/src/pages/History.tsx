@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import type { Page, Transaction } from "../types";
-import { Heading, money, Notice, Pager, stamp, Status, Table, useResource } from "../ui";
+import { CustomerCode, Heading, money, Notice, Pager, stamp, Status, Table, useResource } from "../ui";
 
 export function TransactionTable({ admin = false }: { admin?: boolean }) {
   const { session } = useAuth();
@@ -16,8 +16,8 @@ export function TransactionTable({ admin = false }: { admin?: boolean }) {
     {loading && <p role="status">Đang tải giao dịch…</p>}<Notice error={error} />
     {data?.items.length === 0 && <p>Chưa có giao dịch thanh toán.</p>}
     {data && data.items.length > 0 && <>
-      <Table columns={[...(admin ? ["Khách hàng"] : []), "Thời gian", "Số tiền", "Trạng thái", "Chi tiết"]}>
-        {data.items.map(row => <tr key={row.id}>{admin && <td><code>{row.user_id}</code></td>}<td>{stamp(row.created_at)}</td>
+      <Table columns={[...(admin ? ["Mã khách hàng"] : []), "Thời gian", "Số tiền", "Trạng thái", "Chi tiết"]}>
+        {data.items.map(row => <tr key={row.id}>{admin && <td><CustomerCode uuid={row.user_id} /></td>}<td>{stamp(row.created_at)}</td>
           <td>{money(row.amount)}</td><td><Status value={row.status} /></td>
           <td><Link to={`/giao-dich/${row.id}`}>Xem giao dịch</Link></td></tr>)}
       </Table><Pager {...data} change={setOffset} />

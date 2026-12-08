@@ -1,7 +1,9 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
+from unicodedata import category
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import idna
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, SecretStr, StringConstraints
@@ -14,6 +16,7 @@ EMAIL_LOCAL_PART = re.compile(r"[a-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}")
 EMAIL_DOMAIN_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 EMAIL_MAX_LENGTH = 254
 OTP_PATTERN = r"^[0-9]{6}$"
+VIETNAM = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 def normalize_email(value: str) -> str:
@@ -51,6 +54,13 @@ def reject_control_characters(value: str) -> str:
     return value
 
 
+def validate_address_characters(value: object) -> object:
+    # Kiểm trước khi trim để không vô tình chấp nhận tab/xuống dòng ở hai đầu.
+    if isinstance(value, str) and any(category(character) in ("Cc", "Cs") for character in value):
+        raise ValueError("Địa chỉ không chấp nhận ký tự điều khiển hoặc Unicode không hợp lệ.")
+    return value
+
+
 Email = Annotated[
     str, Field(max_length=EMAIL_MAX_LENGTH, json_schema_extra={"format": "email"}),
     BeforeValidator(normalize_email),
@@ -62,6 +72,10 @@ FullName = Annotated[
 Phone = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20),
     AfterValidator(reject_control_characters),
+]
+Address = Annotated[
+    str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=255),
+    BeforeValidator(validate_address_characters),
 ]
 Password = Annotated[SecretStr, StringConstraints(min_length=8)]
 OtpPurpose = Literal[EMAIL_VERIFICATION]
@@ -137,6 +151,22 @@ class ProfilePatchRequest(BaseModel):
     full_name: FullName | None = None
     phone: Phone | None = None
 
+    date_of_birth: date | None = Field(default=None, examples=["2003-06-15", None])
+    address: Address | None = Field(default=None, examples=["12 Đường Minh Họa, Phường Mẫu", None])
+
+    @field_validator("date_of_birth", mode="before")
+    @classmethod
+    def validate_birth_date(cls, value: object) -> date | None:
+        """Chỉ nhận ngày lịch YYYY-MM-DD, so với ngày hiện tại tại Việt Nam."""
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            raise ValueError("Ngày sinh phải có định dạng YYYY-MM-DD.")
+        parsed = date.fromisoformat(value)
+        if parsed > datetime.now(VIETNAM).date():
+            raise ValueError("Ngày sinh không được sau hôm nay.")
+        return parsed
+
     @field_validator("full_name", mode="before", json_schema_input_type=FullName)
     @classmethod
     def reject_null_name(cls, value: str | None) -> str:
@@ -150,4 +180,6 @@ class ProfileResponse(BaseModel):
     email: str
     full_name: str
     phone: str | None
+    date_of_birth: date | None = Field(examples=["2003-06-15", None])
+    address: str | None = Field(examples=["12 Đường Minh Họa, Phường Mẫu", None])
     updated_at: datetime

@@ -1,5 +1,7 @@
 # F168 — Business Rules, ERD và REST API Contract
 
+> Tài liệu thiết kế lịch sử. [PROJECT_SPEC.md v1.2.2](PROJECT_SPEC.md) là hợp đồng hiện hành. Hồ sơ dùng GET/PATCH `/api/v1/users/me`, với `date_of_birth` DATE nullable và `address` VARCHAR(255) nullable trong User DB.
+
 > Baseline đã được nhóm xác nhận. Đề tài Loan Installment; backend Python + FastAPI; PostgreSQL riêng từng service; SMTP gửi email thật. Đây là thiết kế mục tiêu, không khẳng định source code đã triển khai.
 
 ## 1. Quyết định đã chốt
@@ -89,6 +91,8 @@ erDiagram
         uuid user_id FK
         varchar full_name
         varchar phone
+        date date_of_birth "nullable, v1.2.2"
+        varchar address "255, nullable, v1.2.2"
         timestamptz updated_at
     }
     OTP_CODES {

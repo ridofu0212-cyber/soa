@@ -1,24 +1,26 @@
 # F168 · Vay trả góp
 
-Phase 5 tích hợp sáu nhóm màn hình trên API thật của User, Loan và Payment. React/TypeScript/Tailwind chạy dưới Nginx. Ba FastAPI service, ba PostgreSQL độc lập. [PROJECT_SPEC.md v1.2](docs/PROJECT_SPEC.md).
+F168 mô phỏng vay và thanh toán trả góp bằng React/TypeScript, Nginx, ba FastAPI service và ba PostgreSQL độc lập. Feature freeze ở Phase 5.2. Bản final bổ sung kiểm chứng và bàn giao kỹ thuật theo [SPEC v1.2.2](docs/PROJECT_SPEC.md).
 
-**Kiểm thử độc lập cho thành viên nhóm:** [Hướng dẫn nghiệm thu Phase 5 trên Windows](docs/HUONG_DAN_TEST_PHASE5.md).
+[Hướng dẫn nghiệm thu Windows](docs/HUONG_DAN_NGHIEM_THU_FINAL.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [Bàn giao cuối](docs/FINAL_HANDOVER.md)
 
 ## Nghiệm thu tự động trên Windows
 
 Mở Docker Desktop ở chế độ Linux containers, PowerShell tại thư mục `f168` vừa giải nén, rồi chạy:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_phase5.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_phase5_2.ps1
 ```
 
-Cần Compose major ≥2 có `up --wait` (bao gồm 5.7.1). Script dùng cổng loopback trống, tên project ngẫu nhiên và secrets tạm, nên không cần `.env`. Nó build, chờ 7 Healthy, chạy seed hai lần, kiểm frontend static/deep link/API, chạy lại 137 tests Phase 4 và dọn project test. Kết quả tự động đạt khi in `Pytest passed: 146` và `Groups: PASS=20 FAIL=0 SKIP=0 BLOCKED=0`. Exit 0 đạt mọi nhóm tự động, exit 1 có FAIL, exit 2 môi trường chặn hoặc nhóm chưa chạy. Lượt xem trình duyệt trên Windows thực hiện theo checklist bên dưới. [Bằng chứng và phiên bản runner](docs/TEST_REPORT_PHASE5.md).
+Cần Compose major ≥2 có `up --wait` (bao gồm 5.7.1). Script dùng cổng loopback trống, tên project ngẫu nhiên và secrets tạm, nên không cần `.env`. Nó build, chờ 7 Healthy, chạy seed hai lần, kiểm frontend static/deep link/API, chạy 168 ca nền và 41 ca bổ sung Profile/schema/ảnh local, rồi dọn project test. Kết quả tự động đạt khi in `Pytest passed: 209` và `Groups: PASS=24 FAIL=0 SKIP=0 BLOCKED=0`. Exit 0 đạt mọi nhóm tự động, exit 1 có FAIL, exit 2 môi trường chặn hoặc nhóm chưa chạy. Lượt Windows của baseline và ZIP Final đều đã đạt theo nhóm; ngày 08/12/2026 bản Final đạt 209/209 và 24/24. Thành viên còn lại vẫn cần chạy sạch độc lập. Bản final giữ poll Gateway, source và test. [Báo cáo Phase 6](docs/TEST_REPORT_PHASE6.md).
 
-Các runner `verify_phase3.ps1`, `verify_phase4.ps1` và `verify_phase4_gmail.ps1` vẫn dùng được. Nhóm đã nghiệm thu Gmail User thật ở Phase 2 và Gmail Payment thật ở Phase 4. [Bằng chứng Phase 4](docs/TEST_REPORT_PHASE4.md).
+Các runner `verify_phase3.ps1`, `verify_phase4.ps1` và `verify_phase4_gmail.ps1` vẫn dùng được. Nhóm đã nghiệm thu Gmail User thật ở Phase 2 và Gmail Payment thật ở Phase 4; trên Final ngày 08/12/2026, Gmail Register thật, Gmail Payment 7/7 và UI 18/18 đều PASS theo nhóm. [Biên bản nghiệm thu](docs/FINAL_ACCEPTANCE_RECORD.md). [Bằng chứng Phase 4](docs/TEST_REPORT_PHASE4.md).
 
 ## Dựng stack demo giữ dữ liệu
 
-1. Tại thư mục **Phase 5** chạy script tạo `.env` một lần. Script sinh mật khẩu cho ba DB và hai secret ngẫu nhiên.
+**Demo đang có dữ liệu:** [sao lưu ba PostgreSQL từ bản cũ](docs/HUONG_DAN_TEST_PHASE5_2.md#2-sao-lưu-demo-cũ-trước-khi-đổi-bản), chuyển `.env` cục bộ và chạy bản mới với đúng project, cổng và mật khẩu DB. Startup User tự bổ sung hai cột nullable trước khi seed.
+
+1. Với demo mới, tại thư mục **f168** chạy script tạo `.env` một lần. Script sinh mật khẩu cho ba DB và hai secret ngẫu nhiên.
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\init-env.ps1
@@ -35,29 +37,27 @@ Các runner `verify_phase3.ps1`, `verify_phase4.ps1` và `verify_phase4_gmail.ps
 
 ## Kiểm tra trình duyệt trên Windows
 
-| Vai | Thao tác liên tục | Kết quả |
-|---|---|---|
-| Customer | Đăng nhập bằng Customer demo. Vào **Khoản vay của tôi → Xem khoản vay → Thanh toán kỳ 1**. Gửi mã, nhập OTP nhận trong Gmail, xác minh rồi xác nhận. Xem lịch sử và tải lại trang chi tiết khoản vay. | Giao dịch Thành công, kỳ Đã trả, dư gốc từ 12 triệu còn 11 triệu ở dữ liệu mới. Reload không ghi giao dịch mới. |
-| Admin | Đăng xuất, đăng nhập bằng Admin. Vào **Quản trị**, mở **Khoản vay** và **Giao dịch**, kiểm kỳ và giao dịch vừa thanh toán. Có thể tạo một gói thử, tắt rồi bật lại ngay từ bảng gói. | Admin nhìn thấy kết quả vừa ghi và các gói đã tắt. |
-| Hai vai | Giữ bảng Terminal và vài ảnh UI đã che email riêng, mật khẩu, OTP và token. | Dùng **Trạng thái hệ thống & Swagger** ở chân trang nếu cần đối chiếu health/API. |
-
-Ca mất phản hồi và retry cùng key nằm trong kiểm thử trình duyệt tự động native ở [báo cáo Phase 5](docs/TEST_REPORT_PHASE5.md). Trong demo thật chỉ xin OTP cho kỳ đã chọn. Khi trạng thái chưa rõ, dùng **Gửi lại cùng giao dịch** nếu trang vẫn đang mở, hoặc tra trạng thái/lịch sử sau khi reload. Người vận hành đối soát trong đúng Payment container của project bằng `python reconcile.py` hoặc `python reconcile.py <transaction-id>`.
+1. Mở **http://localhost:8085**. Kiểm minh họa ở Chào mừng, Đăng nhập và banner nhỏ ở Gói vay sau login Customer.
+2. Mở **Hồ sơ của tôi**. Lưu thử ngày sinh và địa chỉ, F5 xác nhận còn, rồi xóa và lưu lại nếu dùng dữ liệu minh họa. Email chỉ đọc. Admin còn menu Gói vay và không có hồ sơ Customer.
+3. Giữ bảng tổng kết tự động và một vài ảnh UI đã che thông tin cá nhân. Gmail cuối cần cả Register trực tiếp và Payment bằng runner riêng. [Các bước Gmail](docs/HUONG_DAN_NGHIEM_THU_FINAL.md#2--dựng-demo-và-kiểm-gmail-thật).
 
 ## Giữ hoặc dừng demo
 
-Dùng lệnh sau trong thư mục Phase 5 để dừng và giữ volume của demo mặc định:
+Dùng lệnh sau trong thư mục f168 để dừng và giữ volume của demo mặc định:
 
 ```powershell
 docker compose -p f168_demo_phase5 -f docker-compose.yml -f scripts/compose.phase5-demo.yml down
 ```
 
-Có thể chạy lại script demo để phục hồi stack và dữ liệu. Chỉ thêm `--volumes` khi chủ động bỏ toàn bộ dữ liệu của đúng project demo đã xác nhận. Runner nghiệm thu Phase 5 tự dọn project ngẫu nhiên của riêng nó. Tên project hiện trong dòng `Testing ...`; khi lần chạy bị ngắt, đối chiếu tên này qua `docker compose -p <tên-test> ps -a` trước khi dọn.
+Có thể chạy lại script demo để phục hồi stack và dữ liệu. Giữ nguyên project, `.env` và mật khẩu DB khớp volume. Sao lưu trước khi nâng bản demo. Để chạy song song, chọn tên project và cổng mới. Runner nghiệm thu Phase 5.2 tự dọn project ngẫu nhiên của riêng nó. Tên project hiện trong dòng `Testing ...`; khi lần chạy bị ngắt, đối chiếu tên này qua `docker compose -p <tên-test> ps -a` trước khi dọn.
 
 ## Swagger và xử lý lỗi
 
 - Các đường dẫn cùng origin gồm `/docs/user`, `/docs/loan`, `/docs/payment` và trang trạng thái `/he-thong`. Ticket và OTP chỉ tồn tại trong bộ nhớ UI. JWT dùng sessionStorage và được xóa khi đăng xuất hoặc API trả 401.
-- Không thấy email? Kiểm SMTP/App Password, hộp Spam và đúng địa chỉ Customer demo. Sau khi sửa cấu hình, chạy lại demo với cùng project và đợi đủ cooldown. Lỗi 429 áp dụng chung các kỳ của cùng Customer.
+- Không thấy email? Kiểm đúng cặp sender/App Password, hộp Spam và địa chỉ Customer demo. Biến trong PowerShell có thể ghi đè `.env`; kiểm tên biến và recreate service bằng script demo để nhận cấu hình mới. Thu hồi App Password hoặc xoay secret đã lộ theo quy trình riêng của nhóm. Lỗi 429 áp dụng chung các kỳ của cùng Customer.
 - API báo 503? Xem health rồi dò mã yêu cầu. Dùng `docker compose -p f168_demo_phase5 logs payment-service` trong project mặc định. Log mặc định ghi ID, method, status. Dùng `docker compose config -q` để kiểm cấu hình kín.
 - API yêu cầu đăng nhập? Kiểm tra phiên hết hạn và đúng vai Customer/Admin. Nếu thông tin seed không khớp tài khoản đã tạo, script báo xung đột để tránh đổi mật khẩu ngoài ý muốn.
 
-[Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Code Walkthrough](docs/CODE_WALKTHROUGH.md) · [Báo cáo Phase 1](docs/TEST_REPORT_PHASE1.md) · [Phase 2](docs/TEST_REPORT_PHASE2.md) · [Phase 3](docs/TEST_REPORT_PHASE3.md) · [Phase 4](docs/TEST_REPORT_PHASE4.md) · [Phase 5](docs/TEST_REPORT_PHASE5.md).
+[Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Code Walkthrough](docs/CODE_WALKTHROUGH.md) · [Báo cáo Phase 1](docs/TEST_REPORT_PHASE1.md) · [Phase 2](docs/TEST_REPORT_PHASE2.md) · [Phase 3](docs/TEST_REPORT_PHASE3.md) · [Phase 4](docs/TEST_REPORT_PHASE4.md) · [Phase 5](docs/TEST_REPORT_PHASE5.md) · [Phase 5.1](docs/TEST_REPORT_PHASE5_1.md) · [Phase 5.2](docs/TEST_REPORT_PHASE5_2.md).
+
+[Kiến trúc](docs/ARCHITECTURE.md) · [ERD](docs/ERD.md) · [Data Dictionary](docs/DATA_DICTIONARY.md) · [API Reference](docs/API_REFERENCE.md) · [Coverage Matrix](docs/TEST_COVERAGE_MATRIX.md) · [Rubric](docs/RUBRIC_TRACEABILITY.md).

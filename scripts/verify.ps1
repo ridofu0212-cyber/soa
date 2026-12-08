@@ -3,6 +3,9 @@ Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     foreach ($name in 'user-service', 'loan-service', 'payment-service') {
         $targets = @('tests')
+        if ($name -eq 'user-service') {
+            $targets = @('tests/test_foundation.py', 'tests/test_phase2.py')
+        }
         if ($name -eq 'loan-service') {
             $targets = @('tests/test_foundation.py', 'tests/test_schedule.py', 'tests/test_transactions.py')
         }

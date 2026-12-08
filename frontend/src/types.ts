@@ -1,6 +1,9 @@
 export type Role = "CUSTOMER" | "ADMIN";
 export type Page<T> = { items: T[]; total: number; limit: number; offset: number };
-export type Profile = { user_id: string; email: string; full_name: string; phone: string | null };
+export type Profile = {
+  user_id: string; email: string; full_name: string; phone: string | null;
+  date_of_birth: string | null; address: string | null; updated_at: string;
+};
 export type ProductInput = {
   name: string; min_amount: number; max_amount: number; annual_interest_rate: string;
   allowed_terms_months: number[]; is_active: boolean;

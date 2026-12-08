@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 152" fill="none">
+  <defs>
+    <linearGradient id="ledger" x1="78" y1="22" x2="205" y2="129" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e2eeff"/>
+    </linearGradient>
+    <linearGradient id="wallet" x1="195" y1="69" x2="297" y2="134" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3c70d2"/><stop offset="1" stop-color="#1b438f"/>
+    </linearGradient>
+  </defs>
+  <path d="M42 94C22 58 72 20 130 13c52-6 99 14 125 29 33 19 35 58 10 76-28 19-69 22-134 19-49-2-76-15-89-43Z" fill="#d3e4fb"/>
+  <path d="M20 87c55 74 244 63 289-31" stroke="#91b7eb" stroke-width="1.8" stroke-dasharray="4 6"/>
+  <path d="M51 38h14m-7-7v14m232-3h16m-8-8v16m-76-36h12m-6-6v12" stroke="#6696df" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="179" cy="135" rx="111" ry="9" fill="#153a7f" opacity=".12"/>
+  <g transform="rotate(-7 140 80)">
+    <rect x="73" y="26" width="137" height="105" rx="12" fill="url(#ledger)" stroke="#a3c2ee" stroke-width="1.8"/>
+    <path d="M85 26h113a12 12 0 0 1 12 12v13H73V38a12 12 0 0 1 12-12Z" fill="#204d97"/>
+    <path d="M89 39h44" stroke="#c5e0ff" stroke-width="4" stroke-linecap="round"/>
+    <rect x="85" y="61" width="113" height="16" rx="5" fill="#dceaff"/>
+    <rect x="85" y="81" width="113" height="16" rx="5" fill="#edf4fd"/>
+    <rect x="85" y="101" width="113" height="16" rx="5" fill="#dceaff"/>
+    <path d="M96 69h26m-26 20h38m-38 20h31" stroke="#6383b5" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M161 69h23m-23 20h23m-23 20h23" stroke="#76a0de" stroke-width="3.6" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(7 238 102)">
+    <rect x="194" y="66" width="80" height="25" rx="5" fill="#a4c5f0" transform="rotate(-13 225 78)"/>
+    <rect x="184" y="76" width="107" height="55" rx="11" fill="url(#wallet)"/>
+    <rect x="189" y="81" width="96" height="45" rx="8" stroke="#92b8f6" stroke-width="1.3" stroke-dasharray="3 3"/>
+    <rect x="261" y="91" width="31" height="23" rx="6" fill="#143b88" stroke="#89aef1"/>
+    <circle cx="271" cy="102.5" r="3" fill="#cce1ff"/>
+  </g>
+  <circle cx="182" cy="112" r="18" fill="#ebbd69" stroke="#c69046" stroke-width="1.7"/>
+  <circle cx="182" cy="112" r="13" fill="#ffe7a3" stroke="#d3a25d" stroke-width="1.4"/>
+  <path d="M186 104v16m-4-13h8m-8 3c-7-3-8 9-2 9 4 0 6-2 6-5" stroke="#956128" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

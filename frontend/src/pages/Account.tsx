@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
+import { PasswordField } from "../formFields";
 import type { Profile } from "../types";
 import { Heading, Notice, useAction, useCountdown, useResource } from "../ui";
 
@@ -11,26 +12,36 @@ const mailFailed = (error: unknown) => error instanceof ApiError && error.code =
 export function Login() {
   const { login, session } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const { busy, error, run } = useAction();
-  if (session) return <Navigate to={session.role === "ADMIN" ? "/quan-tri" : "/khoan-vay"} replace />;
+  if (session) {
+    const next = location.state?.next;
+    const path = typeof next === "string" && /^\/(?![\/\\])/.test(next) ? next : "";
+    const productLink = /^\/goi-vay(?:\/[^/]+)?$/.test(path);
+    const target = productLink ? path : session.role === "ADMIN" ? "/quan-tri" : path || "/khoan-vay";
+    return <Navigate to={target} replace />;
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    void run(async () => {
-      const role = await login(String(fields.get("email")), String(fields.get("password")));
-      const next = location.state?.next;
-      navigate(role === "ADMIN" ? "/quan-tri" : (typeof next === "string" && /^\/(?!\/)/.test(next) ? next : "/khoan-vay"), { replace: true });
-    });
+    void run(async () => { await login(String(fields.get("email")), String(fields.get("password"))); });
   }
-  return <div className="form-page"><Heading title="Đăng nhập" detail="Quản lý khoản vay và các kỳ trả góp." />
-    <form className="panel form-stack" onSubmit={submit}>
-      <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-      <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required /></label>
-      <Notice error={error} />
-      <button className="primary" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</button>
-      <p className="actions"><Link to="/dang-ky">Đăng ký tài khoản</Link><Link to="/xac-minh-email">Xác minh email</Link></p>
-    </form>
+  return <div className="login-scene">
+    <section className="login-fields" aria-labelledby="login-title">
+      <h1 id="login-title">Đăng nhập</h1>
+      <p className="intro">Quản lý khoản vay và các kỳ trả góp của bạn.</p>
+      <form className="form-stack" onSubmit={submit}>
+        <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+        <PasswordField autoComplete="current-password" />
+        <Notice error={error} />
+        <button className="primary" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</button>
+        <p className="actions"><Link to="/dang-ky">Đăng ký tài khoản</Link><Link to="/xac-minh-email">Xác minh email</Link></p>
+      </form>
+    </section>
+    <aside className="login-visual">
+      <img src="/illustrations/login.svg" width={520} height={360} alt="" />
+      <h2>Theo dõi từng kỳ trả góp</h2>
+      <p>Xem lịch trả góp, xác nhận thanh toán qua email và tra cứu giao dịch.</p>
+    </aside>
   </div>;
 }
 
@@ -57,7 +68,7 @@ export function Register() {
     <form className="panel form-stack" onSubmit={submit}>
       <label>Họ và tên<input name="name" autoComplete="name" required maxLength={150} /></label>
       <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-      <label>Mật khẩu<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
+      <PasswordField autoComplete="new-password" minLength={8} />
       <small>Mật khẩu có ít nhất 8 ký tự.</small>
       <Notice error={error} /><button className="primary" disabled={busy}>{busy ? "Đang gửi…" : "Đăng ký và gửi mã"}</button>
       <Link to="/dang-nhap">Đã có tài khoản? Đăng nhập</Link>
@@ -115,31 +126,76 @@ export function VerifyEmail() {
 export function ProfilePage() {
   const { session } = useAuth();
   const { data, loading, error } = useResource<Profile>("/users/me", session?.token);
-  return <div className="form-page"><Heading title="Hồ sơ của tôi" action={<Link to="/khoan-vay">Về khoản vay</Link>} />
+  return <div className="profile-page">
+    <Heading title="Hồ sơ của tôi" action={<Link to="/khoan-vay">Về khoản vay</Link>} />
     {loading && <p role="status">Đang tải hồ sơ…</p>}<Notice error={error} />
-    {data && <ProfileForm initial={data} token={session!.token} />}
+    {data && session && <ProfileForm initial={data} token={session.token} />}
   </div>;
 }
 
 function ProfileForm({ initial, token }: { initial: Profile; token: string }) {
   const [profile, setProfile] = useState(initial);
+  const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(false);
-  const { busy, error, run } = useAction();
-  return <form className="form-stack panel" onSubmit={event => {
-    event.preventDefault();
+  const { busy, error, run, setError } = useAction();
+  const initials = profile.full_name.trim().split(/\s+/).slice(-2).map(word => Array.from(word)[0]).join("").toUpperCase();
+  // Ngày giới hạn theo lịch Việt Nam. Giữ chuỗi YYYY-MM-DD, không chuyển ngày sinh qua UTC.
+  const localDate = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts();
+  const dateParts = Object.fromEntries(localDate.map(({ type, value }) => [type, value]));
+  const today = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+
+  type Editable = Pick<Profile, "full_name" | "phone" | "date_of_birth" | "address">;
+  function change(field: keyof Editable, value: string) {
+    setDraft(current => ({ ...current, [field]: value }));
     setSaved(false);
-    void run(async () => {
-      const updated = await api<Profile>("/users/me", { token, method: "PATCH",
-        body: { full_name: profile.full_name.trim(), phone: profile.phone?.trim() || null } });
-      setProfile(updated); setSaved(true);
-    });
-  }}>
-    <label>Email<input value={profile.email} readOnly /></label>
-    <label>Họ và tên<input value={profile.full_name} required maxLength={150}
-      onChange={event => { setSaved(false); setProfile({ ...profile, full_name: event.target.value }); }} /></label>
-    <label>Số điện thoại<input type="tel" value={profile.phone ?? ""} maxLength={20}
-      onChange={event => { setSaved(false); setProfile({ ...profile, phone: event.target.value }); }} /></label>
-    {saved && <p className="notice success" role="status">Đã lưu hồ sơ.</p>}<Notice error={error} />
-    <button className="primary" disabled={busy}>Lưu hồ sơ</button>
-  </form>;
+    setError(null);
+  }
+
+  return <section className="panel profile-card" aria-labelledby="profile-name">
+    <div className="profile-identity">
+      <div className="profile-avatar" aria-hidden="true">{initials}</div>
+      <div><h2 id="profile-name">{profile.full_name}</h2><p>Email đã xác minh</p></div>
+    </div>
+    <form className="form-stack" onSubmit={event => {
+      event.preventDefault();
+      const values: Editable = {
+        full_name: draft.full_name.trim(),
+        phone: draft.phone?.trim() || null,
+        date_of_birth: draft.date_of_birth || null,
+        address: draft.address?.trim() || null,
+      };
+      // Chỉ gửi trường đã đổi. Ô tùy chọn bị xóa gửi null, trường bỏ qua giữ nguyên.
+      const body: Partial<Editable> = {};
+      if (values.full_name !== profile.full_name) body.full_name = values.full_name;
+      if (values.phone !== profile.phone) body.phone = values.phone;
+      if (values.date_of_birth !== profile.date_of_birth) body.date_of_birth = values.date_of_birth;
+      if (values.address !== profile.address) body.address = values.address;
+      setSaved(false);
+      void run(async () => {
+        const updated = await api<Profile>("/users/me", { token, method: "PATCH", body });
+        setProfile(updated);
+        setDraft(updated);
+        setSaved(true);
+      });
+    }}>
+      <fieldset className="profile-fields" disabled={busy}>
+        <legend>Thông tin cá nhân</legend>
+        <p id="profile-optional">Bạn có thể bỏ trống số điện thoại, ngày sinh và địa chỉ.</p>
+        <label>Họ và tên<input name="full_name" value={draft.full_name} onChange={event => change("full_name", event.target.value)} autoComplete="name" required maxLength={150} /></label>
+        <label>Email<input type="email" value={profile.email} readOnly /></label>
+        <label>Số điện thoại<input name="phone" type="tel" value={draft.phone ?? ""} onChange={event => change("phone", event.target.value)} autoComplete="tel" maxLength={20} /></label>
+        <label>Ngày sinh<input name="date_of_birth" type="date" max={today} value={draft.date_of_birth ?? ""}
+          onChange={event => change("date_of_birth", event.target.value)}
+          aria-describedby="profile-optional" autoComplete="bday" /></label>
+        <label className="profile-address">Địa chỉ<input name="address" value={draft.address ?? ""}
+          onChange={event => change("address", event.target.value)}
+          autoComplete="street-address" maxLength={255} /></label>
+      </fieldset>
+      {saved && <p className="notice success" role="status">Đã lưu hồ sơ.</p>}
+      <Notice error={error} />
+      <button className="primary" disabled={busy}>{busy ? "Đang lưu…" : "Lưu hồ sơ"}</button>
+    </form>
+  </section>;
 }

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { NavLink, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { LOAN_TERMS, parseVnd, percentToRate, rateToPercent } from "../formats";
+import { VndField } from "../formFields";
 import type { Page, Product, ProductInput } from "../types";
 import { Heading, money, Notice, Pager, rate, Status, Table, useAction, useResource } from "../ui";
 import { ApplicationsTable, LoansTable } from "./Loans";
@@ -66,25 +68,26 @@ function ManageProducts() {
 function EditProduct({ product, token, cancel, saved }: {
   product?: Product; token: string; cancel: () => void; saved: (message: string) => void;
 }) {
-  const { run, busy, error } = useAction();
-  return <form className="edit-form form-stack" onSubmit={event => {
+  const { run, busy, error, setError } = useAction();
+  const existingTerms = product?.allowed_terms_months ?? [3, 6];
+  const legacy = existingTerms.some(term => !LOAN_TERMS.some(allowed => allowed === term));
+  return <form className="edit-form form-stack" onChange={() => setError(null)} onSubmit={event => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     void run(async () => {
-      const minimum = Number(fields.get("min"));
-      const maximum = Number(fields.get("max"));
-      const allowed = String(fields.get("terms")).split(",").map(part => Number(part.trim()));
-      if (!Number.isSafeInteger(minimum) || !Number.isSafeInteger(maximum) || minimum <= 0 || maximum < minimum)
-        throw new Error("Hạn mức phải là số nguyên VND và Tối đa phải lớn hơn hoặc bằng Tối thiểu.");
-      if (allowed.some(term => !Number.isInteger(term) || term <= 0) || new Set(allowed).size !== allowed.length)
-        throw new Error("Kỳ hạn cần là các số tháng dương, phân cách bằng dấu phẩy và không trùng.");
-      const body: ProductInput = {
+      const minimum = parseVnd(String(fields.get("min")));
+      const maximum = parseVnd(String(fields.get("max")));
+      if (maximum < minimum) throw new Error("Hạn mức tối đa phải lớn hơn hoặc bằng tối thiểu.");
+      const allowed = LOAN_TERMS.filter(term => fields.getAll("terms").includes(String(term)));
+      if (allowed.length === 0) throw new Error("Chọn ít nhất một kỳ hạn 3, 6 hoặc 12 tháng.");
+      // Sửa thông tin không đụng is_active. Bật/Tắt có PATCH riêng ngoài form.
+      const body: Omit<ProductInput, "is_active"> = {
         name: String(fields.get("name")).trim(), min_amount: minimum, max_amount: maximum,
-        annual_interest_rate: String(fields.get("rate")).trim(), allowed_terms_months: allowed,
-        is_active: fields.has("active"),
+        annual_interest_rate: percentToRate(String(fields.get("rate"))), allowed_terms_months: allowed,
       };
       await api("/admin/loan-products" + (product ? "/" + product.id : ""), {
-        token, method: product ? "PATCH" : "POST", body,
+        token, method: product ? "PATCH" : "POST",
+        body: product ? body : { ...body, is_active: fields.has("active") },
       });
       saved(product ? "Đã cập nhật gói vay." : "Đã tạo gói vay.");
     });
@@ -92,13 +95,18 @@ function EditProduct({ product, token, cancel, saved }: {
     <h3>{product ? "Sửa gói vay" : "Gói vay mới"}</h3>
     <label>Tên gói<input name="name" defaultValue={product?.name} maxLength={150} required /></label>
     <div className="field-grid">
-      <label>Tối thiểu (VND)<input type="number" name="min" min={1} defaultValue={product?.min_amount} required /></label>
-      <label>Tối đa (VND)<input type="number" name="max" min={1} defaultValue={product?.max_amount} required /></label>
-      <label>Lãi suất năm (tỷ lệ)<input name="rate" inputMode="decimal" defaultValue={product?.annual_interest_rate ?? "0.12"}
-        pattern="[0-9]+([.][0-9]{1,6})?" title="Ví dụ 0.12 là 12%/năm" required /><small>Ví dụ 0.12 là 12%/năm.</small></label>
-      <label>Kỳ hạn (tháng)<input name="terms" defaultValue={product?.allowed_terms_months.join(", ") ?? "3, 6"} required /></label>
+      <VndField name="min" label="Tối thiểu (VND)" initial={product ? String(product.min_amount) : ""} />
+      <VndField name="max" label="Tối đa (VND)" initial={product ? String(product.max_amount) : ""} />
+      <label>Lãi suất năm (%)<input name="rate" inputMode="decimal" defaultValue={product ? rateToPercent(product.annual_interest_rate) : "12"} required />
+        <small>Ví dụ 12 hoặc 12,3456. Dùng dấu phẩy hoặc chấm thập phân.</small></label>
     </div>
-    <label className="check"><input type="checkbox" name="active" defaultChecked={product?.is_active ?? true} />Hiển thị gói cho Customer</label>
+    <fieldset className="term-choices"><legend>Kỳ hạn (tháng)</legend>
+      {legacy && <p className="notice">Kỳ hạn đã lưu: {existingTerms.join(", ")}. Chọn lại kỳ hạn hợp lệ trước khi lưu.</p>}
+      <div className="actions">{LOAN_TERMS.map(term => <label className="check" key={term}>
+        <input type="checkbox" name="terms" value={term} defaultChecked={!legacy && existingTerms.includes(term)} />{term} tháng
+      </label>)}</div>
+    </fieldset>
+    {!product && <label className="check"><input type="checkbox" name="active" defaultChecked />Kích hoạt gói vay</label>}
     <Notice error={error} /><div className="actions"><button className="primary" disabled={busy}>Lưu gói vay</button>
       <button type="button" disabled={busy} onClick={cancel}>Đóng</button></div>
   </form>;

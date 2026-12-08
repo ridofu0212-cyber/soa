@@ -1,5 +1,7 @@
 # F168 — Đặc tả phạm vi và thiết kế kiến trúc
 
+> Tài liệu thiết kế lịch sử. [PROJECT_SPEC.md v1.2.2](PROJECT_SPEC.md) là hợp đồng hiện hành. Hồ sơ dùng GET/PATCH `/api/v1/users/me`, với `date_of_birth` DATE nullable và `address` VARCHAR(255) nullable trong User DB.
+
 > **Đề tài:** Loan Installment  
 > **Tên ứng dụng:** F168  
  > **Trạng thái:** Đề tài Loan Installment đã được nhóm xác nhận; backend thống nhất Python + FastAPI; email dùng SMTP gửi tới hộp thư thật. Thiết kế là baseline, chưa phải bằng chứng implementation.

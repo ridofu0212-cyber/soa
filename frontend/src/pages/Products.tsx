@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { LOAN_TERMS, parseVnd } from "../formats";
+import { VndField } from "../formFields";
 import type { ApplicationDetail, Page, Preview, Product, ScheduleRow } from "../types";
 import { day, Heading, money, Notice, Pager, rate, Status, Table, useAction, useResource } from "../ui";
 
@@ -11,19 +13,15 @@ export function Products() {
   const [revision, reload] = useState(0);
   const result = useResource<Page<Product>>(`/loan-products?limit=12&offset=${offset}`, undefined, revision);
   return <>
-    <div className="hero">
-      <div className="hero-lines" aria-hidden="true" />
-      <div className="hero-body">
-        <h1>Chọn gói vay trả góp</h1>
-        <p>So sánh hạn mức và kỳ hạn. Xem số tiền gốc, lãi và ngày đến hạn của từng kỳ trước khi nộp đơn.</p>
-        <a href="#danh-sach" className="button hero-button">Xem các gói vay <span aria-hidden="true">↓</span></a>
+    <section className="products-banner" aria-labelledby="products-title">
+      <div>
+        <h1 id="products-title">Các gói vay đang mở</h1>
+        <p>So sánh hạn mức, lãi suất và kỳ hạn trước khi nộp đơn.</p>
+        {session?.role === "CUSTOMER" && <Link to="/khoan-vay">Khoản vay của tôi <span aria-hidden="true">→</span></Link>}
       </div>
-    </div>
-    <section id="danh-sach" className="section-space" aria-labelledby="product-heading">
-      <div className="section-heading">
-        <div><h2 id="product-heading">Các gói vay đang mở</h2><p>Chọn gói để xem điều kiện và lịch dự kiến.</p></div>
-        {session?.role === "CUSTOMER" && <Link to="/khoan-vay" className="button">Khoản vay của tôi</Link>}
-      </div>
+      <img src="/illustrations/products.svg" width={324} height={152} alt="" />
+    </section>
+    <section className="section-space" aria-label="Danh sách gói vay">
       {result.loading && <p className="panel" role="status">Đang tải gói vay…</p>}
       <Notice error={result.error} />
       {Boolean(result.error) && <button onClick={() => reload(revision + 1)}>Tải lại</button>}
@@ -55,17 +53,17 @@ export function ProductDetail() {
 }
 
 function LoanForm({ product }: { product: Product }) {
-  const { session } = useAuth();
+  const { session, applicationSaved } = useAuth();
+  const terms = LOAN_TERMS.filter(term => product.allowed_terms_months.includes(term));
   const [amount, setAmount] = useState(String(product.min_amount));
-  const [term, setTerm] = useState(product.allowed_terms_months[0]);
+  const [term, setTerm] = useState<number | undefined>(terms[0]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [result, setResult] = useState<ApplicationDetail | null>(null);
   const { run, busy, error, setError } = useAction();
   function requestPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void run(async () => {
-      const requested = Number(amount);
-      if (!Number.isSafeInteger(requested) || requested <= 0) throw new Error("Nhập số tiền nguyên hợp lệ.");
+      const requested = parseVnd(amount);
       // Lịch tính ở Loan Service. UI chỉ hiển thị kết quả trả về.
       setPreview(null); setResult(null);
       setPreview(await api<Preview>(`/loan-products/${product.id}/preview`, {
@@ -74,22 +72,27 @@ function LoanForm({ product }: { product: Product }) {
     });
   }
   function submit() {
-    if (!session || !preview || result) return;
-    void run(async () => setResult(await api<ApplicationDetail>("/loan-applications", {
-      token: session.token, method: "POST",
-      body: { product_id: product.id, requested_amount: preview.requested_amount, term_months: preview.term_months },
-    })));
+    if (session?.role !== "CUSTOMER" || !preview || result) return;
+    void run(async () => {
+      const saved = await api<ApplicationDetail>("/loan-applications", {
+        token: session.token, method: "POST",
+        body: { product_id: product.id, requested_amount: preview.requested_amount, term_months: preview.term_months },
+      });
+      setResult(saved);
+      applicationSaved(session.userId);
+    });
   }
   function clear() { setPreview(null); setResult(null); setError(null); }
   return <>
     <Heading title={product.name} detail={`Lãi suất ${rate(product.annual_interest_rate)}/năm · Hạn mức ${money(product.min_amount)} – ${money(product.max_amount)}`} />
     <form className="panel inline-form" onSubmit={requestPreview}>
-      <label>Số tiền muốn vay (VND)<input type="number" min={1} step={1} value={amount} required disabled={busy}
-        onChange={event => { setAmount(event.target.value); clear(); }} /></label>
-      <label>Kỳ hạn<select value={term} disabled={busy} onChange={event => { setTerm(Number(event.target.value)); clear(); }}>
-        {product.allowed_terms_months.map(months => <option key={months} value={months}>{months} tháng</option>)}
+      <VndField label="Số tiền muốn vay (VND)" initial={String(product.min_amount)} disabled={busy}
+        changed={value => { setAmount(value); clear(); }} />
+      <label>Kỳ hạn<select value={term ?? ""} disabled={busy || terms.length === 0} onChange={event => { setTerm(Number(event.target.value)); clear(); }}>
+        {terms.length === 0 && <option value="">Chưa có kỳ hạn hợp lệ</option>}
+        {terms.map(months => <option key={months} value={months}>{months} tháng</option>)}
       </select></label>
-      <button className="primary" disabled={busy}>Xem lịch dự kiến</button>
+      <button className="primary" disabled={busy || term === undefined}>Xem lịch dự kiến</button>
     </form>
     <Notice error={error} />
     {preview && <section className="panel section-space">
@@ -102,10 +105,10 @@ function LoanForm({ product }: { product: Product }) {
       <Schedule rows={preview.schedule} />
       <div className="actions section-space">
         {session?.role === "CUSTOMER" && !result && <button className="primary" disabled={busy} onClick={submit}>Nộp đơn vay</button>}
-        {!session && <Link className="button primary" to="/dang-nhap" state={{ next: `/goi-vay/${product.id}` }}>Đăng nhập để nộp đơn</Link>}
       </div>
       {result && <div className="notice" role="status"><Status value={result.status} /> {result.rejection_reason}
         <div className="actions"><Link to={`/don-vay/${result.id}`}>Xem chi tiết đơn</Link>
+          <Link to="/khoan-vay">Về khoản vay của tôi</Link>
           {result.loan_id && <Link to={`/khoan-vay/${result.loan_id}`}>Mở khoản vay</Link>}</div>
       </div>}
     </section>}

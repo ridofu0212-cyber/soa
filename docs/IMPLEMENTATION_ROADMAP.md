@@ -1,5 +1,7 @@
 # F168 — Implementation Roadmap
 
+> Tài liệu thiết kế lịch sử: các bảng NOT STARTED và kiểm kê repository phản ánh baseline ban đầu, không phải trạng thái hiện tại. Cập nhật 08/12/2026: Phase 1–6 đã đạt các gate kỹ thuật chính; Phase 7 đang bàn giao. Xem [Implementation Plan](IMPLEMENTATION_PLAN.md) và [Biên bản nghiệm thu Windows Final](FINAL_ACCEPTANCE_RECORD.md). [PROJECT_SPEC.md v1.2.2](PROJECT_SPEC.md) là hợp đồng hiện hành. Hồ sơ dùng GET/PATCH `/api/v1/users/me`, với `date_of_birth` DATE nullable và `address` VARCHAR(255) nullable trong User DB.
+
 > **Repository:** ridofu0212-cyber/soa  
 > **Branch:** main  
 > **Last repository inspection:** 2026-11-17  
@@ -178,6 +180,8 @@ flowchart TD
 
 ### Phase 6 — Testing và hardening
 
+Work PASS bộ 209 Pytest, 4 Node, build và Chromium. Windows Final 209/24, Gmail Payment 7/7, Gmail Register và UI 18/18 PASS theo nhóm ngày 08/12/2026. [Biên bản nghiệm thu Windows Final](FINAL_ACCEPTANCE_RECORD.md). [Kiểm thử](TEST_REPORT_PHASE6.md).
+
 | ID | Công việc | Đầu ra / tiêu chí nghiệm thu | Trạng thái |
 |---|---|---|---|
 | P6-01 | Test API contract | Request/response và HTTP status đúng tài liệu | NOT STARTED |
@@ -192,6 +196,8 @@ flowchart TD
 | P6-10 | Regression test | Sửa lỗi không làm hỏng chức năng đã có | NOT STARTED |
 
 ### Phase 7 — Tài liệu và demo
+
+Bộ tài liệu cuối đã chuẩn bị. Chờ thành viên kia chạy ZIP sạch và demo C1/C2. [Bàn giao](FINAL_HANDOVER.md).
 
 | ID | Công việc | Đầu ra / tiêu chí nghiệm thu | Trạng thái |
 |---|---|---|---|

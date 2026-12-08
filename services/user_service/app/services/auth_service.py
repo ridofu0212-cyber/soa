@@ -80,17 +80,22 @@ def get_profile(db: Session, user_id: UUID) -> UserProfile:
 def profile_response(user: User, profile: UserProfile) -> ProfileResponse:
     return ProfileResponse(
         user_id=user.id, email=user.email, full_name=profile.full_name,
-        phone=profile.phone, updated_at=profile.updated_at,
+        phone=profile.phone, date_of_birth=profile.date_of_birth,
+        address=profile.address, updated_at=profile.updated_at,
     )
 
 
 def update_profile(db: Session, user: User, payload: ProfilePatchRequest) -> ProfileResponse:
-    """Chỉ cập nhật trường xuất hiện trong PATCH, kể cả phone=null để xóa số."""
+    """Cập nhật trường có mặt trong PATCH; null xóa trường tùy chọn."""
     profile = get_profile(db, user.id)
     if "full_name" in payload.model_fields_set:
         profile.full_name = payload.full_name
     if "phone" in payload.model_fields_set:
         profile.phone = payload.phone
+    if "date_of_birth" in payload.model_fields_set:
+        profile.date_of_birth = payload.date_of_birth
+    if "address" in payload.model_fields_set:
+        profile.address = payload.address
     db.flush()
     result = profile_response(user, profile)
     db.commit()

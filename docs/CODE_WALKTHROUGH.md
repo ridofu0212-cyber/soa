@@ -31,7 +31,7 @@ Ba mũi tên xuống DB là ba kết nối riêng. Trong Compose, mỗi DB nằm
 
 **Khi app vừa khởi động.** FastAPI vào `lifespan` → `initialize_database` mở kết nối, chạy `SELECT 1` và `Base.metadata.create_all`. Khối `engine.begin()` tự kết thúc transaction khi thành công hoặc rollback khi lỗi. Metadata của User có 4 bảng, Loan có 5 và Payment có 3. Nếu kết nối đầu tiên thất bại, startup thất bại. Đây là lý do Compose đợi `pg_isready` của DB trước, rồi dùng health HTTP để kiểm tra cả quyền đăng nhập DB của app. Ngay cả sau startup, health vẫn truy vấn lại DB ở từng lượt.
 
-**Truy vết lỗi.** Trong [errors.py](../services/loan_service/app/errors.py), `trace_request` nhận hoặc tạo mã request, đo thời gian, ghi service/method/status và gắn ID vào response. Dùng lệnh `Select-String` trong README để tìm cùng ID tại hai nơi. Lỗi trả `error.code/message/details/request_id`. Log tránh body, query string thô và giá trị exception. Đường dẫn internal public bị Gateway chặn trước FastAPI, vì vậy response 403 chỉ có ID của Gateway và không có header `X-Service-Name`.
+**Truy vết lỗi.** Trong [errors.py](../services/loan_service/app/errors.py), `trace_request` nhận hoặc tạo mã request, đo thời gian, ghi service/method/status và gắn ID vào response. Dùng `docker compose -p <project> logs gateway loan-service | Select-String <request-id>` từ thư mục stack để tìm cùng ID tại hai nơi. Lỗi trả `error.code/message/details/request_id`. Log tránh body, query string thô và giá trị exception. Đường dẫn internal public bị Gateway chặn trước FastAPI, vì vậy response 403 chỉ có ID của Gateway và không có header `X-Service-Name`.
 
 **Thử đọc hai kết quả gần giống nhau.** Gọi `GET /api/v1/loans` khi thiếu JWT nhận 401 `INVALID_TOKEN` cùng header `X-Service-Name: loan`. Gọi `/api/v1/missing` nhận 404 ngay từ Nginx, mã `ROUTE_NOT_FOUND`. Hai mã cho biết request đã đến Loan hay dừng ở Gateway.
 
@@ -41,7 +41,7 @@ Ba mũi tên xuống DB là ba kết nối riêng. Trong Compose, mỗi DB nằm
 
 **Đọc được ngay.** Mở [test_foundation.py của Loan](../services/loan_service/tests/test_foundation.py). `test_database_identity_and_version` hỏi PostgreSQL tên DB hiện tại, đối chiếu `f168_loan` và kiểm tra phiên bản 16. `test_health_uses_real_postgres` đi qua lifecycle và session thật. So sánh `SERVICE_NAME` trong Loan với [config của User](../services/user_service/app/config.py). Dù hai service dùng cùng kiểu code, chúng có process, metadata, mật khẩu DB và vòng đời độc lập.
 
-**Bài thực hành.** Trước khi dừng Loan DB, đo `/health/loan`. Dùng lệnh ở README để dừng DB, đo lại Loan và User rồi phục hồi. Điểm cần giải thích khi vấn đáp: Nginx còn sống, Loan vẫn nhận HTTP nhưng truy vấn DB lỗi. Vì vậy response 503 này từ Loan có mã `DATABASE_UNAVAILABLE`. Nếu dừng hẳn Loan API, Nginx tự trả `SERVICE_UNAVAILABLE`.
+**Bài thực hành.** Trước khi dừng Loan DB, đo `/health/loan`. Trên project kiểm thử có thể dừng `loan-db`, đo lại Loan và User rồi khởi động lại DB; tránh chạy khi demo đang xử lý giao dịch. Điểm cần giải thích khi vấn đáp: Nginx còn sống, Loan vẫn nhận HTTP nhưng truy vấn DB lỗi. Vì vậy response 503 này từ Loan có mã `DATABASE_UNAVAILABLE`. Nếu dừng hẳn Loan API, Nginx tự trả `SERVICE_UNAVAILABLE`.
 
 **Các mốc đọc source theo SPEC.**
 
@@ -93,7 +93,7 @@ Xem số liệu và môi trường cho từng ca tại [báo cáo Phase 3](TEST_
 | 4 | [`app/dependencies.py`](../services/user_service/app/dependencies.py) · `get_current_user`, `require_admin`, `require_customer` | Tách Bearer khỏi header, xác minh JWT, đọc lại user bằng `sub`, so role hiện tại với claim và kiểm ACTIVE/verified. Đổi account thành INACTIVE sau lúc login thì token cũ đi đến đây vẫn nhận 403. `require_admin` và `require_customer` lấy kết quả đã kiểm để xét quyền. |
 | 5 | [`app/routers/users.py`](../services/user_service/app/routers/users.py) và `auth_service.py` · `get_profile`, `update_profile` | ID duy nhất đi vào câu SQL là `user.id` từ dependency. PATCH với `{"phone":"0901234567"}` chỉ sửa phone. PATCH `{"phone":null}` xóa phone. `model_fields_set` phân biệt trường vắng mặt với trường gửi null. Sau `flush`, tạo response có `updated_at`, rồi commit. |
 
-**Tự trace khi vấn đáp.** Customer A gửi kèm `user_id` của B trong PATCH → schema từ chối 422 vì payload chỉ có `full_name` và `phone`. Nếu A gửi đúng hai trường đó, query luôn dùng ID từ JWT của A. Mở `test_profile_ownership_patch_and_forbidden_fields` để xem hồ sơ B giữ nguyên qua từng bước.
+**Tự trace khi vấn đáp.** Customer A gửi kèm `user_id` của B trong PATCH → schema từ chối 422 vì payload chỉ nhận các trường profile cho phép. Nếu A gửi các trường hợp lệ, query luôn dùng ID từ JWT của A. Mở `test_profile_ownership_patch_and_forbidden_fields` để xem hồ sơ B giữ nguyên qua từng bước.
 
 **Admin seed.** [`seed.py`](../services/user_service/seed.py) lấy email/mật khẩu từ env và gọi `seed_admin`. PostgreSQL xử lý trùng địa chỉ bằng `ON CONFLICT DO NOTHING`. Lần đầu script ghi hàng ADMIN/ACTIVE/verified và profile trong cùng transaction. Lần sau tìm lại Admin hiện có và kết thúc mà không đổi password hash. `test_seed_idempotent_and_admin_dependency` kiểm tra password cũ vẫn login được và Customer nhận 403 ở một route dành riêng cho test gắn `require_admin`.
 
@@ -123,7 +123,7 @@ Dùng prefix `/api/v1`. Dữ liệu thành công được trả trực tiếp. L
 | POST `/auth/verify-email` | JSON email, otp chuỗi sáu số, purpose `EMAIL_VERIFICATION` | 200 user_id, status, email_verified. 400 `INVALID_OTP` / `OTP_EXPIRED` / `OTP_ATTEMPTS_EXCEEDED`, 403 `ACCOUNT_INACTIVE`, 404 `USER_NOT_FOUND` / `OTP_NOT_FOUND`, 409 `OTP_ALREADY_USED` / `EMAIL_ALREADY_VERIFIED`. |
 | POST `/auth/resend-verification` | JSON email | 201 cùng DTO như register. 403 `ACCOUNT_INACTIVE`, 404 `USER_NOT_FOUND`, 409 `EMAIL_ALREADY_VERIFIED`, 429 `OTP_RESEND_TOO_SOON` / `OTP_RATE_LIMIT`, 503 `EMAIL_DELIVERY_FAILED`. |
 | POST `/auth/login` | Form URL-encoded username=email và password | 200 access_token, token_type. 401 `INVALID_CREDENTIALS`, 403 `EMAIL_NOT_VERIFIED` / `ACCOUNT_INACTIVE`. |
-| GET/PATCH `/users/me` | JWT Customer. PATCH nhận full_name và/hoặc phone | 200 user_id, email, full_name, phone, updated_at. 401 `INVALID_TOKEN`, 403 `CUSTOMER_REQUIRED` / `ACCOUNT_INACTIVE` / `EMAIL_NOT_VERIFIED`, 404 `PROFILE_NOT_FOUND`. |
+| GET/PATCH `/users/me` | JWT Customer. PATCH nhận full_name, phone, date_of_birth, address | 200 user_id, email, full_name, phone, date_of_birth, address, updated_at. 401 `INVALID_TOKEN`, 403 `CUSTOMER_REQUIRED` / `ACCOUNT_INACTIVE` / `EMAIL_NOT_VERIFIED`, 404 `PROFILE_NOT_FOUND`. |
 | GET `/internal/users/{user_id}/verification` | UUID và `X-Internal-Token` | 200 user_id, status, email_verified của account hiện tại, kể cả chưa verify hoặc inactive. 404 `USER_NOT_FOUND`. |
 | GET `/internal/users/{user_id}/verified-email` | UUID và `X-Internal-Token` | 200 user_id, email khi ACTIVE và verified. 403 `ACCOUNT_INACTIVE` / `EMAIL_NOT_VERIFIED`, 404 `USER_NOT_FOUND`. |
 
@@ -134,7 +134,7 @@ Hai route internal trả 403 `INVALID_INTERNAL_TOKEN` khi gọi thẳng với to
 | Bảng | Cột và ràng buộc |
 |---|---|
 | `users` | `id` UUID PK; `email` VARCHAR(255) UQ `uq_users_email`; `password_hash` VARCHAR(255); `role`, `status` VARCHAR(32) có CHECK CUSTOMER/ADMIN và ACTIVE/INACTIVE; `email_verified` BOOLEAN mặc định false; `created_at`, `updated_at` TIMESTAMPTZ. |
-| `user_profiles` | `id` UUID PK; `user_id` UUID FK/UNIQUE (một profile mỗi user); `full_name` VARCHAR(150); `phone` VARCHAR(20) cho phép NULL; `updated_at` TIMESTAMPTZ. |
+| `user_profiles` | `id` UUID PK; `user_id` UUID FK/UNIQUE (một profile mỗi user); `full_name` VARCHAR(150); `phone` VARCHAR(20), `date_of_birth` DATE và `address` VARCHAR(255) cho phép NULL; `updated_at` TIMESTAMPTZ. |
 | `otp_codes` | `id` UUID PK; `user_id` UUID FK; `purpose` VARCHAR(32); `otp_hash` VARCHAR(255); `expires_at`, `created_at` TIMESTAMPTZ; `attempts` INTEGER mặc định 0, CHECK không âm; `consumed` BOOLEAN mặc định false. Index theo `user_id, purpose, created_at` phục vụ tra challenge mới và đếm theo cửa sổ. |
 | `refresh_tokens` | `id` UUID PK; `user_id` UUID FK; `token_hash` VARCHAR(255); `expires_at` TIMESTAMPTZ; `revoked_at` TIMESTAMPTZ nullable. Bảng dự phòng theo ERD. |
 
@@ -214,3 +214,48 @@ Unit 18 thể hiện ở JWT và quyền Customer/Admin. Unit 19 nằm ở hai H
 **Thử theo dấu một ca timeout.** Mở [browser_phase5.py](../tests/browser_phase5.py), tìm `lose_response`: trình duyệt vẫn gửi POST thật tới Gateway, Loan và Payment commit xong, rồi test bỏ phản hồi đến trang. Nút gửi lại gửi đúng key và JSON, server trả 200 cùng giao dịch. Nếu reload trước khi gửi lại, biến chứa vé đã mất; `refreshStatus` đọc kỳ và chỉ tra GET Payment để hiện kết quả. Với kết quả chưa rõ, người vận hành đối soát bằng CLI trong Payment, người dùng theo dõi lịch sử. Dư nợ mới được lấy qua GET Loan khi quay về khoản vay.
 
 [Ánh xạ UI → API và kiểm chứng](TEST_REPORT_PHASE5.md#ánh-xạ-api-từ-giao-diện).
+
+## 10. Phase 5.1 · Đọc bản tinh chỉnh
+
+| Vai | File và điểm đọc |
+|---|---|
+| A | [schemas.py](../services/loan_service/app/schemas.py) · `validate_product_terms` giữ số nguyên strict và chỉ cho 3/6/12. [loan_service.py](../services/loan_service/app/services/loan_service.py) · `product_rejection` kiểm thêm tập toàn cục vì gói cũ có thể vẫn chứa kỳ hạn khác. Payload sai kiểu → 422, policy miss → preview 400 hoặc application 201 REJECTED. |
+| A | [Products.tsx](../frontend/src/pages/Products.tsx) · `submit` gọi `applicationSaved` sau phản hồi. [auth.tsx](../frontend/src/auth.tsx) giữ revision riêng theo user. [Loans.tsx](../frontend/src/pages/Loans.tsx) dựng lại hai bảng ở trang đầu nếu revision đổi. [ui.tsx](../frontend/src/ui.tsx) chỉ hiển thị response khớp path/token/revision. |
+| B | [App.tsx](../frontend/src/App.tsx) · `Home/Gate` quyết định Guest Welcome hay gói vay. [Account.tsx](../frontend/src/pages/Account.tsx) giữ login next cho deep link phù hợp. [formFields.tsx](../frontend/src/formFields.tsx) có PasswordField tái sử dụng, bật/tắt bằng nút riêng. Payment và OTP theo đường đọc cũ. |
+| Cả hai | [formats.ts](../frontend/src/formats.ts) xử lý VND, lãi suất bằng chuỗi, giờ Việt Nam và mã KH. [Admin.tsx](../frontend/src/pages/Admin.tsx) tách PATCH metadata với PATCH trạng thái. [ui.tsx](../frontend/src/ui.tsx) · `CustomerCode` hiển thị prefix, còn nút copy lấy UUID đầy đủ. |
+
+Tái hiện BUG-01 bằng hai request: GET bảng trả về trước khi POST đơn ghi xong. Ngay khi POST trả 201, trang phải GET lại thay vì đợi thao tác Tải lại đơn. Browser tự động giữ POST rồi mở Khoản vay, thả POST và xác nhận đơn 2 triệu hiện ngay. Bộ test cũng nộp APPROVED và REJECTED rồi quay lại, kiểm chỉ gửi một POST khi bấm hai lần.
+
+[Chi tiết theo 15 mã](CHANGELOG_PHASE5_1.md) · [Báo cáo kiểm thử](TEST_REPORT_PHASE5_1.md).
+
+## 11. Phase 5.2 · Visual, luồng Hồ sơ và startup User
+
+| Bước | File và ý nghĩa |
+|---|---|
+| 1. Hiển thị | `Home`, `Login` và `Products` gắn SVG local ở `frontend/public/illustrations`. Nginx trả bản static. Điều hướng vẫn dùng gate cũ. |
+| 2. Sửa hồ sơ | `ProfileForm` trong [Account.tsx](../frontend/src/pages/Account.tsx) giữ bản đọc và bản đang sửa trong state. Lúc submit so sánh hai bản, gửi field đổi. Xóa ngày sinh, địa chỉ hoặc điện thoại gửi `null`; ngày sinh giữ chuỗi YYYY-MM-DD xuyên suốt. |
+| 3. Xác thực và validate | [users.py](../services/user_service/app/routers/users.py) dùng `require_customer` Unit 18. JWT và User DB xác định chủ hồ sơ. [schemas.py](../services/user_service/app/schemas.py) kiểm kiểu/ngày/địa chỉ trước khi ghi. |
+| 4. Lưu và đọc lại | [auth_service.py](../services/user_service/app/services/auth_service.py) dùng `model_fields_set`, sửa đúng profile 1–1, flush và commit. GET đọc lại từ PostgreSQL; email lấy từ `users`. Các API liên service Unit 19 giữ DTO nội bộ. |
+| 5. Chạy lên từ dữ liệu cũ | [database.py](../services/user_service/app/database.py) khóa startup trong một transaction rồi `create_all`. Bảng User Profile cũ còn thiếu cột thì dùng DDL cố định, kiểm lại kiểu và NULL. PostgreSQL rollback nếu một DDL lỗi. Compose chờ health User theo Unit 21. |
+| 6. Hồi quy OTP | Unit 20 giữ đăng ký 3 trường, mail và Payment/OTP theo luồng cũ. Pytest/Gateway/Chromium dùng kiểm thử Unit 22 như phần bổ trợ. |
+
+Dùng thử PATCH `{"date_of_birth":"2004-02-29","address":"  Địa chỉ minh họa  "}`. Service lưu DATE và chuỗi đã trim. PATCH tiếp `{"address":null}` chỉ xóa địa chỉ. F5 gọi GET và ngày sinh vẫn giữ. [Báo cáo Phase 5.2](TEST_REPORT_PHASE5_2.md).
+
+## 12 · Đọc source để demo và vấn đáp
+
+Đọc qua các phần phía trên rồi dành một lượt lần dấu theo vai. Mở [Demo Script](DEMO_SCRIPT.md), [Viva Guide](VIVA_GUIDE.md) và [bằng chứng E2E/C1–C5](TEST_REPORT_PHASE6.md) khi luyện. Mỗi chặng kể thành một chuỗi đầu vào, quyết định, DB/HTTP và đầu ra.
+
+| Thành viên | Đường đọc và giá trị cần theo |
+|---|---|
+| A · JWT | `frontend/src/auth.tsx` → User `routers/auth.py::login` → `auth_service.login` → `security.create_access_token` → dependencies từng service. `username` là email; account ACTIVE + verified và hash đúng mới ký JWT. So `sub` UUID, `role`, `exp-iat=3600`; frontend điều hướng bằng role, backend mới kiểm quyền. |
+| A · Profile | `Account.tsx::ProfileForm` → PATCH `users/me` → `ProfilePatchRequest` → `auth_service.update_profile` → SQLAlchemy UserProfile → GET lại. Lần dấu vắng key và null, vì sao rule date theo ngày Việt Nam, và trong `initialize_database` vì sao cần DDL bên cạnh create_all. |
+| A · Loan | `applications.py::submit` → `user_client.require_verified_account` → `loan_service.submit_application` → `store_approved_loan`. Xem `requested_amount=12000000`, `term_months=12`, rate Decimal 0.12, `application.id` được flush rồi dùng làm FK cho loan. 201 APPROVED đi cùng snapshot; lỗi flush rollback; request thua khi tranh ACTIVE được ghi REJECTED. |
+| A · Settlement | `settlement_service.settle`: identity gồm owner, kỳ, transaction và amount. Đọc snapshot nếu operation đã tồn tại. Khóa loan rồi kỳ, kiểm lại operation và PAID, trừ gốc, flush và commit `SettlementOperation`. C1: 12 → 8 triệu một lần. C2: 8 → 0 triệu qua hai kỳ fixture. |
+| B · Register | `Register` → `routers/auth.py::register` → `auth_service.register` → `create_email_challenge` → `commit_and_send_email` → `mailer.send_verification_otp`. Track user/profile/otp IDs, hash trước commit, SMTP sau commit, challenge nào bị vô hiệu nếu gửi lỗi. |
+| B · Verify và vé | `VerifyEmail` → `otp_service.verify_email` của User. Payment tương tự về khóa nhưng tạo vé qua `otp_service.verify`. `authorization_token` và `authorization_expires_at` chỉ có khi mã consumed, theo đúng user/kỳ; lúc reserve cả hai về null. |
+| B · Payment | `Payment.tsx` → `payments.py::create` → `payment_service.reserve` và `process_payment` → `loan_client.settle`. Nhìn `key/digest` → một PENDING và `operation_id` ổn định. Attempt STARTED commit trước HTTP; kết quả cập nhật sau đó. Nếu UNKNOWN kéo dài, `reconcile.py` đọc ID giao dịch và dùng lại cùng đường xử lý. |
+| Cả hai · Giao tiếp và kiểm thử | `docker-compose.yml`, `infra/nginx.conf`, ba `dependencies.py`, `errors.py` và `scripts/acceptance.ps1`. Theo cùng request ID, phân biệt health container với health qua Gateway. Giải thích internal REST chỉ chạy phía service. |
+
+**Tính tay trước khi chiếu demo.** Với 12.000.000 ₫ / 12 kỳ / 12% năm, dư đầu kỳ 1 là 12 triệu, gốc 1 triệu, lãi 120.000, tổng đến hạn 1.120.000. Sau kỳ 1, `principal_paid=1000000`, `interest_paid=120000`, trạng thái PAID và `outstanding_principal=11000000`. Kỳ 2 gốc 1 triệu, lãi 110.000, tổng 1.110.000. Sau hai kỳ còn 10 triệu, tổng tiền đã trả 2.230.000 ₫. C1/C2 dùng **fixture ba kỳ**, nên gốc mỗi kỳ là 4 triệu.
+
+**Bài giảng và source.** Unit 18 đối chiếu form OAuth2, pwdlib và dependency JWT. Unit 19 đối chiếu ownership cùng HTTPX nội bộ theo SPEC; lượt này trang Unit 19 chưa truy xuất được. Unit 20 dùng mô hình tích hợp bên thứ ba và idempotency để giải thích SMTP và Payment, ví dụ môn học dùng provider REST. Unit 21 gắn image/Dockerfile, Compose, service name và env. Unit 22 dùng để liên hệ E2E trên nhiều process, fixture và dữ liệu kiểm thử. [Unit 18](https://fastapi-docs.duonghuuphuc.com/unit-18-jwt-authentication-with-fastapi) · [Unit 20](https://fastapi-docs.duonghuuphuc.com/unit-20-integrating-third-party-services) · [Unit 21](https://fastapi-docs.duonghuuphuc.com/unit-21-containerizing-and-deploying-microservices) · [Unit 22](https://fastapi-docs.duonghuuphuc.com/unit-22-end-to-end-microservice-integration-and-testing).

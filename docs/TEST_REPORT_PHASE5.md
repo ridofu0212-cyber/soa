@@ -2,6 +2,19 @@
 
 Ngày 30/11/2026. Phase 5 tích hợp sáu nhóm màn hình từ SPEC v1.2 trên API thật của cả ba service. Bản Phase 4 đã nghiệm thu trên Windows với 137/137 Pytest, 18/18 nhóm runner và 7/7 nhóm Gmail OTP Payment thật. [Nguồn bằng chứng do nhóm cung cấp](TEST_REPORT_PHASE4.md).
 
+## Nghiệm thu Windows do nhóm thực hiện, 01–05/12/2026
+
+| Phần | Bằng chứng của nhóm |
+|---|---|
+| Tự động | Docker Desktop Linux Engine, Compose 5.7.1. 146/146 Pytest, 20/20 nhóm PASS, 7 container Healthy, cleanup PASS. |
+| Gmail acceptance | 7/7 nhóm PASS trên source Phase 5, ghi riêng với lượt Gmail Phase 4 và lượt Work bị chặn Docker. |
+| Customer, hồ sơ và preview | Thử login sai/đúng, xem hồ sơ và lưu phone. 5 triệu ở 12% với 3/6/12 tháng có tổng lãi 100.000/175.000/325.000 đồng. 2 triệu ở 0% với 3/6 tháng có lãi 0. Vượt hạn mức bị chặn. |
+| Customer có khoản vay ACTIVE | Đơn mới 2 triệu/6 tháng bị từ chối, hiện sau tải lại danh sách. Khoản demo 12 triệu/12 tháng/12% có kỳ đến hạn. Kỳ 1 thanh toán Thành công 1.120.000 đồng (gốc 1 triệu, lãi 120.000), dư gốc còn 11 triệu, kỳ PAID, lịch sử một giao dịch sau F5. |
+| Customer mới | Danh sách trống sau login. Vay 6 triệu/3 tháng/12% được duyệt, tạo 3 kỳ, tổng lãi 120.000, dư gốc 6 triệu. Chưa đến hạn nên không có nút thanh toán. |
+| Admin | 8/8 thao tác UI. Tạo gói, sửa lãi năm 10% → 8%, bật/tắt phản ánh ở danh sách đang mở, đối chiếu đơn/khoản vay/giao dịch. Mở trực tiếp /quan-tri sau đăng xuất được yêu cầu đăng nhập. |
+
+Phase 5 hoàn thành các ca nghiệp vụ chính. Bằng chứng thao tác UI chưa xác nhận từng HTTP status/DB cho mọi bước hoặc việc nhận và nhập OTP Gmail thật riêng trên cả hai luồng UI. Phase 5.1 được mở để xử lý các chỉnh sửa đã chốt. GitHub HEAD của Phase 5 được xác minh là `9ca4c83`. Việc thu hồi App Password đã lộ và xoay các secret liên quan vẫn chờ nhóm xác nhận.
+
 ## Môi trường và lệnh đã chạy
 
 | Hạng mục | Thiết lập và phép kiểm |
@@ -56,12 +69,9 @@ Các route dưới đây có prefix `/api/v1`. GET danh sách dùng `limit/offse
 | Lịch sử | GET `/payment-transactions`, `/payment-transactions/{id}` | List Customer; detail Owner/Admin, amount, thời gian và trạng thái. |
 | Quản trị | GET/POST `/admin/loan-products`; PATCH `/admin/loan-products/{id}`; GET `/admin/loan-applications`, `/admin/loans`, `/admin/payment-transactions` | Admin, rate là chuỗi Decimal. GET dùng hợp đồng phân trang hiện có. |
 
-## Windows và Gmail
+## Giới hạn môi trường của lượt Work Phase 5
 
-- **Windows Docker Desktop: chờ nhóm chạy.** Work gọi thử `up --build -d --wait`, hệ điều hành từ chối kết nối Docker socket. PowerShell 5.1/7 trên Windows chưa đo trực tiếp với ZIP này.
-- **Gmail trong UI: chờ nhóm xác nhận nếu dùng ở lượt demo.** Lượt browser Work dùng SMTP capture test-only. Hai lượt Gmail thật của nhóm ở Phase 2 và 4 giữ giá trị nghiệm thu tương ứng.
-- Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_phase5.ps1` từ root. Sau khi kiểm 146 Pytest và 20 nhóm tự động, dùng `start_phase5_demo.ps1` rồi kiểm hai vai qua [checklist ngắn](../README.md#kiểm-tra-trình-duyệt-trên-windows). Báo cáo Phase 5 chưa ghi DONE kỹ thuật cho Windows.
-- Cập nhật GitHub và thay secrets từng xuất hiện trong ảnh vẫn chờ nhóm xác nhận.
+Work gọi `up --build -d --wait` nhưng bị từ chối kết nối Docker socket. Browser Work dùng SMTP capture. Hai kết quả này độc lập với các lượt Windows và Gmail của nhóm ở trên. Hướng dẫn teammate nguyên bản ở [HUONG_DAN_TEST_PHASE5.md](HUONG_DAN_TEST_PHASE5.md). Nghiệm thu bản mới theo [hướng dẫn Phase 5.1](HUONG_DAN_TEST_PHASE5_1.md).
 
 ## File chính thêm hoặc sửa
 
