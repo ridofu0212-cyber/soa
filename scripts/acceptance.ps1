@@ -316,8 +316,23 @@ try {
             # Send via stdin, never argv. Suppress raw command output.
             $call = $compose + @('exec', '-T', '-e', 'F168_PHASE4_ISOLATED=1', '-e', 'F168_TEST_PASSWORD',
                                  '-e', 'F168_SMOKE_EMAIL', 'payment-service', 'python', '-m', 'tests.smoke', 'verify')
-            $otpInput | & docker @call *> $null
-            $verifyExit = $LASTEXITCODE
+            $verifyResult = & {
+                $ErrorActionPreference = 'Continue'
+                $PSNativeCommandUseErrorActionPreference = $false
+
+                $lines = @(
+                    $otpInput | & docker @call 2>&1 |
+                    ForEach-Object { $_.ToString() }
+                )
+
+                $code = $LASTEXITCODE
+
+                [pscustomobject]@{
+                    ExitCode = $code
+                    Lines = $lines
+                }
+            }
+            $verifyExit = $verifyResult.ExitCode
             $otpInput = $null
             if ($verifyExit -ne 0) {
                 Set-Result 'Payment and replay' FAIL 'OTP verification, settlement, history or replay assertion failed'

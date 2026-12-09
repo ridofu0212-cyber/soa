@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "./Icons";
 import { ApiError, api } from "./api";
 import { customerCode, rateToPercent } from "./formats";
 
@@ -44,14 +45,24 @@ export function Status({ value }: { value: string }) {
 export function Notice({ error }: { error: unknown }) {
   if (!error) return null;
   const issue = error instanceof Error ? error : new Error("Đã xảy ra lỗi.");
-  return <div className="notice error" role="alert">
-    {issue.message}
-    {issue instanceof ApiError && issue.requestId && <small>Mã yêu cầu <code>{issue.requestId}</code></small>}
+  return <div className="notice error" role="alert"><Icon name="alert" />
+    <div>{issue.message}
+      {issue instanceof ApiError && issue.requestId && <small>Mã yêu cầu <code>{issue.requestId}</code></small>}</div>
+  </div>;
+}
+
+export function Loading({ text }: { text: string }) {
+  return <p className="loading-state" role="status"><span aria-hidden="true" />{text}</p>;
+}
+
+export function EmptyState({ icon = "file", text, action }: { icon?: IconName; text: string; action?: ReactNode }) {
+  return <div className="empty-state"><span className="feature-icon"><Icon name={icon} /></span>
+    <p>{text}</p>{action}
   </div>;
 }
 
 export function Heading({ title, detail, action }: { title: string; detail?: string; action?: ReactNode }) {
-  return <div className="heading"><div><h1>{title}</h1>{detail && <p>{detail}</p>}</div>{action}</div>;
+  return <div className="heading"><div><h1>{title}</h1>{detail && <p>{detail}</p>}</div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 
 export function Table({ columns, children }: { columns: string[]; children: ReactNode }) {

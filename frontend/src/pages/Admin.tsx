@@ -1,30 +1,34 @@
 import { useState } from "react";
 import { NavLink, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { Icon } from "../Icons";
 import { useAuth } from "../auth";
 import { LOAN_TERMS, parseVnd, percentToRate, rateToPercent } from "../formats";
 import { VndField } from "../formFields";
 import type { Page, Product, ProductInput } from "../types";
-import { Heading, money, Notice, Pager, rate, Status, Table, useAction, useResource } from "../ui";
+import { EmptyState, Heading, Loading, money, Notice, Pager, rate, Status, Table, useAction, useResource } from "../ui";
 import { ApplicationsTable, LoansTable } from "./Loans";
 import { TransactionTable } from "./History";
 
 const tabs = [
-  ["goi-vay", "Gói vay"], ["don-vay", "Đơn đã gửi"], ["khoan-vay", "Khoản vay"], ["giao-dich", "Giao dịch"],
-];
+  ["goi-vay", "Gói vay", "products"], ["don-vay", "Đơn đã gửi", "file"],
+  ["khoan-vay", "Khoản vay", "wallet"], ["giao-dich", "Giao dịch", "history"],
+] as const;
 
 export function Admin() {
   const [params] = useSearchParams();
   const tab = params.get("tab") ?? "goi-vay";
   return <>
     <Heading title="Quản trị khoản vay" detail="Quản lý gói vay và theo dõi các hồ sơ, khoản vay và giao dịch." />
-    <nav className="tabs" aria-label="Mục quản trị">{tabs.map(([id, label]) =>
+    <div className="admin-layout">
+    <nav className="tabs" aria-label="Mục quản trị">{tabs.map(([id, label, icon]) =>
       <NavLink key={id} to={`/quan-tri?tab=${id}`} end className={id === tab ? "selected" : "tab"}
-        aria-current={id === tab ? "page" : false}>{label}</NavLink>)}</nav>
-    <section className="panel section-space">
+        aria-current={id === tab ? "page" : false}><Icon name={icon} />{label}</NavLink>)}</nav>
+    <section className="panel admin-data">
       {tab === "don-vay" ? <ApplicationsTable admin /> : tab === "khoan-vay" ? <LoansTable admin />
         : tab === "giao-dich" ? <TransactionTable admin /> : <ManageProducts />}
     </section>
+    </div>
   </>;
 }
 
@@ -44,8 +48,8 @@ function ManageProducts() {
     {feedback && <p className="notice success" role="status">{feedback}</p>}
     {editing && <EditProduct key={editing === "new" ? "new" : editing.id} token={session!.token}
       product={editing === "new" ? undefined : editing} cancel={() => setEditing(null)} saved={updated} />}
-    {loading && <p role="status">Đang tải gói vay…</p>}<Notice error={listError || error} />
-    {data?.items.length === 0 && <p>Chưa có gói vay.</p>}
+    {loading && <Loading text="Đang tải gói vay…" />}<Notice error={listError || error} />
+    {data?.items.length === 0 && <EmptyState icon="products" text="Chưa có gói vay." />}
     {data && data.items.length > 0 && <>
       <Table columns={["Gói vay", "Hạn mức", "Lãi suất năm", "Kỳ hạn", "Trạng thái", "Thao tác"]}>
         {data.items.map(product => <tr key={product.id}><td><strong>{product.name}</strong></td>

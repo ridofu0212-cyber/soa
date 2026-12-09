@@ -1,52 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 362" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="416" viewBox="0 0 600 416" fill="none">
   <defs>
-    <linearGradient id="paper" x1="140" y1="53" x2="393" y2="309" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fff"/><stop offset="1" stop-color="#d7e8fe"/>
+    <linearGradient id="card" x1="123" y1="85" x2="461" y2="315" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#416FE5"/><stop offset=".56" stop-color="#254FBF"/><stop offset="1" stop-color="#142D7D"/>
     </linearGradient>
-    <linearGradient id="wallet" x1="287" y1="191" x2="444" y2="317" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#306de5"/><stop offset="1" stop-color="#132f6d"/>
+    <linearGradient id="paper" x1="337" y1="176" x2="537" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#DDEAFF"/>
     </linearGradient>
-    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#fff0b5"/><stop offset="1" stop-color="#e9b14e"/>
+    <linearGradient id="coin" x1="100" y1="275" x2="172" y2="351" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C2FDF1"/><stop offset="1" stop-color="#43C8B4"/>
     </linearGradient>
-    <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#77a9f0"/></pattern>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(338 207) rotate(90) scale(206 291)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#356AEE" stop-opacity=".6"/><stop offset="1" stop-color="#356AEE" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 30V0h30" stroke="#86A6F2" stroke-opacity=".17"/></pattern>
   </defs>
-  <path d="M68 229c-22-45-8-99 21-140 35-51 102-73 164-57 31 8 49 24 79 27 40 3 68-16 100 13 37 33 49 92 18 143-30 50-90 89-180 96C176 317 99 293 68 229Z" fill="#d9e9ff"/>
-  <path d="M39 251c61 75 201 94 327 46 70-27 114-68 114-104" stroke="#90b8f7" stroke-width="2" stroke-dasharray="5 8" stroke-linecap="round"/>
-  <circle cx="96" cy="85" r="26" fill="url(#dots)" opacity=".65"/>
-  <circle cx="442" cy="107" r="23" fill="url(#dots)" opacity=".55"/>
-  <path d="M106 151h-15m7.5-7.5v15M404 73h-18m9-9v18M461 179h-13m6.5-6.5v13" stroke="#5a95ee" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="145" cy="51" r="4" fill="#63a0ef"/><circle cx="424" cy="278" r="5" fill="#93c1fb"/>
-  <ellipse cx="276" cy="319" rx="176" ry="19" fill="#163a73" opacity=".1"/>
-  <!-- Lịch trả góp với các kỳ đã ghi nhận -->
-  <g transform="rotate(-8 243 176)">
-    <rect x="137" y="61" width="229" height="232" rx="22" fill="#18458a" opacity=".13" transform="translate(6 9)"/>
-    <rect x="137" y="61" width="229" height="232" rx="22" fill="url(#paper)" stroke="#a4c5f8" stroke-width="2"/>
-    <path d="M159 61h185a22 22 0 0 1 22 22v28H137V83a22 22 0 0 1 22-22Z" fill="#194689"/>
-    <path d="M186 55v24m130-24v24" stroke="#76adfc" stroke-width="10" stroke-linecap="round"/>
-    <path d="M169 91h45" stroke="#cde4ff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="156" y="129" width="190" height="42" rx="9" fill="#fff"/>
-    <rect x="156" y="181" width="190" height="42" rx="9" fill="#fff"/>
-    <rect x="156" y="233" width="190" height="42" rx="9" fill="#fff"/>
-    <circle cx="181" cy="150" r="12" fill="#c9f1e5"/><circle cx="181" cy="202" r="12" fill="#c9f1e5"/><circle cx="181" cy="254" r="12" fill="#dceaff"/>
-    <path d="m176 150 4 4 7-8m-11 52 4 4 7-8" stroke="#197765" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M181 248v6l4 3" stroke="#3874c6" stroke-width="2.7" stroke-linecap="round"/>
-    <path d="M206 145h60m-60 52h49m-49 52h52" stroke="#557bae" stroke-width="5" stroke-linecap="round"/>
-    <path d="M206 155h28m-28 52h35m-35 52h28" stroke="#b5ccee" stroke-width="4" stroke-linecap="round"/>
-    <path d="M292 150h35m-35 52h35m-35 52h35" stroke="#80a9e2" stroke-width="5" stroke-linecap="round"/>
+  <path d="M45 0h555v416H45z" fill="url(#glow)"/>
+  <path d="M103 44h448v326H103z" fill="url(#grid)"/>
+  <ellipse cx="327" cy="205" rx="241" ry="139" transform="rotate(-22 327 205)" stroke="#6C9FFF" stroke-opacity=".44"/>
+  <ellipse cx="329" cy="209" rx="211" ry="112" transform="rotate(-22 329 209)" stroke="#9BB9FF" stroke-opacity=".23" stroke-dasharray="5 8"/>
+  <path d="M113 94h32M129 78v32M524 123h32m-16-16v32M484 363h24m-12-12v24" stroke="#9DBEFF" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="175" cy="52" r="4" fill="#9DBEFF"/><circle cx="523" cy="81" r="3.5" fill="#73EACF"/><circle cx="563" cy="283" r="4" fill="#79AAFF"/>
+  <ellipse cx="326" cy="351" rx="176" ry="19" fill="#081630" fill-opacity=".45"/>
+  <g transform="rotate(-13 284 206)">
+    <rect x="122" y="108" width="324" height="195" rx="23" fill="#0B194B" fill-opacity=".57" transform="translate(1 11)"/>
+    <rect x="122" y="108" width="324" height="195" rx="23" fill="url(#card)" stroke="#8BAFFF" stroke-opacity=".7"/>
+    <path d="M125 265c92 22 130-109 318-84M126 279c103 27 166-109 317-84M126 293c103 31 181-103 317-82" stroke="#BBD1FF" stroke-opacity=".27" stroke-width="2"/>
+    <path d="m158 154 19-10 19 10m-35 5h32m-27 3v14m11-14v14m11-14v14m-28 4h34" stroke="#E4F0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="154" y="208" width="43" height="32" rx="7" fill="#A5D5FF"/><path d="M154 220h43m-43 8h43m-11-20v32m-20-32v32" stroke="#5E94D4" stroke-width="1.5"/>
+    <path d="M156 266h26m8 0h26m8 0h26" stroke="#CFE0FF" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    <circle cx="408" cy="144" r="4" fill="#8FF4DC"/><path d="M400 151a11 11 0 0 1 0-14m-5 20a19 19 0 0 1 0-26" stroke="#8FF4DC" stroke-width="2" stroke-linecap="round"/>
   </g>
-  <!-- Ví và cụm đồng tiền -->
-  <g transform="rotate(9 367 254)">
-    <rect x="302" y="205" width="113" height="52" rx="8" fill="#b4d1fa" stroke="#779fe4" stroke-width="2" transform="rotate(-16 355 225)"/>
-    <rect x="287" y="219" width="158" height="91" rx="17" fill="url(#wallet)"/>
-    <rect x="293" y="226" width="146" height="77" rx="12" stroke="#86b1ff" stroke-width="1.6" stroke-dasharray="3.5 4"/>
-    <rect x="395" y="246" width="55" height="33" rx="9" fill="#234d9f" stroke="#7ca5f6" stroke-width="1.5"/>
-    <circle cx="411" cy="262.5" r="4.5" fill="#c5deff"/>
+  <g transform="rotate(10 438 256)">
+    <rect x="341" y="170" width="203" height="168" rx="22" fill="#0B194B" fill-opacity=".57" transform="translate(4 8)"/>
+    <rect x="341" y="170" width="203" height="168" rx="22" fill="url(#paper)" stroke="#B8CCF5" stroke-width="1.7"/>
+    <path d="M342 194c0-12 10-23 22-23h157c12 0 22 11 22 23v19H342z" fill="#E7F0FF"/>
+    <rect x="367" y="184" width="24" height="18" rx="4" stroke="#2B53B9" stroke-width="2"/>
+    <path d="M373 182v5m12-5v5m-17 3h22m14 3h55m-92 43h78m-78 28h62m-62 28h78" stroke="#527DD4" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M367 244h43m-43 28h40m-40 28h36" stroke="#AAC4EE" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="508" cy="237" r="10" fill="#A0F0DB"/><circle cx="508" cy="266" r="10" fill="#A0F0DB"/><circle cx="508" cy="294" r="10" fill="#CBDDFB"/>
+    <path d="m503 237 4 3 5-6m-9 32 4 3 5-6" stroke="#075C52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M503 294h10" stroke="#5071A6" stroke-width="2" stroke-linecap="round"/>
   </g>
-  <g transform="rotate(-12 104 262)">
-    <circle cx="104" cy="262" r="29" fill="#ca963c" opacity=".25" transform="translate(3 5)"/>
-    <circle cx="104" cy="262" r="29" fill="url(#coin)" stroke="#dcab55" stroke-width="2"/>
-    <circle cx="104" cy="262" r="22" stroke="#be8940" stroke-width="1.8"/>
-    <path d="M110 249v26m-5-21h11m-11 5c-11-4-13 15-4 15 5 0 9-4 9-7" stroke="#9c6728" stroke-width="2.5" stroke-linecap="round"/>
+  <g transform="rotate(-12 125 310)">
+    <circle cx="129" cy="318" r="44" fill="#123E62"/>
+    <circle cx="125" cy="309" r="43" fill="url(#coin)" stroke="#DCFFF7" stroke-width="2"/>
+    <circle cx="125" cy="309" r="31" stroke="#168878" stroke-opacity=".47" stroke-width="1.8"/>
+    <path d="M137 309v-12h-11m11 3h-17c-15 0-15 22 0 22h17v-11m-19 17h24" stroke="#105A58" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

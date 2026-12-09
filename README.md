@@ -4,6 +4,10 @@ F168 mô phỏng vay và thanh toán trả góp bằng React/TypeScript, Nginx, 
 
 [Hướng dẫn nghiệm thu Windows](docs/HUONG_DAN_NGHIEM_THU_FINAL.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [Bàn giao cuối](docs/FINAL_HANDOVER.md)
 
+## Phase 7.8 · Premium Fintech UI
+
+Bản này nâng cấp giao diện Guest, Authentication, Customer, Payment và Admin. Các kết quả Final ghi bên dưới thuộc bản baseline do nhóm xác nhận. [Hướng dẫn Windows Phase 7.8](docs/HUONG_DAN_NGHIEM_THU_PHASE7_8.md) · [Thiết kế](docs/UI_DESIGN_SYSTEM_PHASE7_8.md) · [Báo cáo test](docs/TEST_REPORT_PHASE7_8.md).
+
 ## Nghiệm thu tự động trên Windows
 
 Mở Docker Desktop ở chế độ Linux containers, PowerShell tại thư mục `f168` vừa giải nén, rồi chạy:

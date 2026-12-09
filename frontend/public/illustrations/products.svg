@@ -1,34 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 152" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="324" height="152" viewBox="0 0 324 152" fill="none">
   <defs>
-    <linearGradient id="ledger" x1="78" y1="22" x2="205" y2="129" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fff"/><stop offset="1" stop-color="#e2eeff"/>
-    </linearGradient>
-    <linearGradient id="wallet" x1="195" y1="69" x2="297" y2="134" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#3c70d2"/><stop offset="1" stop-color="#1b438f"/>
-    </linearGradient>
+    <linearGradient id="bag" x1="126" y1="43" x2="236" y2="144" gradientUnits="userSpaceOnUse"><stop stop-color="#608EFC"/><stop offset="1" stop-color="#254FAB"/></linearGradient>
+    <linearGradient id="mint" x1="227" y1="82" x2="278" y2="134" gradientUnits="userSpaceOnUse"><stop stop-color="#C9FBEF"/><stop offset="1" stop-color="#55C9B4"/></linearGradient>
   </defs>
-  <path d="M42 94C22 58 72 20 130 13c52-6 99 14 125 29 33 19 35 58 10 76-28 19-69 22-134 19-49-2-76-15-89-43Z" fill="#d3e4fb"/>
-  <path d="M20 87c55 74 244 63 289-31" stroke="#91b7eb" stroke-width="1.8" stroke-dasharray="4 6"/>
-  <path d="M51 38h14m-7-7v14m232-3h16m-8-8v16m-76-36h12m-6-6v12" stroke="#6696df" stroke-width="1.8" stroke-linecap="round"/>
-  <ellipse cx="179" cy="135" rx="111" ry="9" fill="#153a7f" opacity=".12"/>
-  <g transform="rotate(-7 140 80)">
-    <rect x="73" y="26" width="137" height="105" rx="12" fill="url(#ledger)" stroke="#a3c2ee" stroke-width="1.8"/>
-    <path d="M85 26h113a12 12 0 0 1 12 12v13H73V38a12 12 0 0 1 12-12Z" fill="#204d97"/>
-    <path d="M89 39h44" stroke="#c5e0ff" stroke-width="4" stroke-linecap="round"/>
-    <rect x="85" y="61" width="113" height="16" rx="5" fill="#dceaff"/>
-    <rect x="85" y="81" width="113" height="16" rx="5" fill="#edf4fd"/>
-    <rect x="85" y="101" width="113" height="16" rx="5" fill="#dceaff"/>
-    <path d="M96 69h26m-26 20h38m-38 20h31" stroke="#6383b5" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M161 69h23m-23 20h23m-23 20h23" stroke="#76a0de" stroke-width="3.6" stroke-linecap="round"/>
+  <ellipse cx="176" cy="80" rx="137" ry="57" fill="#4B75DC" fill-opacity=".26"/>
+  <ellipse cx="175" cy="80" rx="144" ry="54" transform="rotate(-10 175 80)" stroke="#86ACFF" stroke-opacity=".5"/>
+  <ellipse cx="170" cy="130" rx="93" ry="10" fill="#0D1C54" opacity=".55"/>
+  <path d="M44 38h22m-11-11v22M271 45h22m-11-11v22m-13 16h11m-5.5-5.5v11" stroke="#B3D0FF" stroke-width="1.6" stroke-linecap="round"/>
+  <g transform="rotate(-13 124 67)">
+    <rect x="72" y="23" width="114" height="80" rx="12" fill="#E7F0FF" stroke="#A6C5FF"/>
+    <path d="M72 35h114v13H72z" fill="#82A9F5"/><path d="M88 64h17m-17 13h27m24 0h22" stroke="#4B75C0" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M88 88h25" stroke="#9AB6E6" stroke-width="2.8" stroke-linecap="round"/>
   </g>
-  <g transform="rotate(7 238 102)">
-    <rect x="194" y="66" width="80" height="25" rx="5" fill="#a4c5f0" transform="rotate(-13 225 78)"/>
-    <rect x="184" y="76" width="107" height="55" rx="11" fill="url(#wallet)"/>
-    <rect x="189" y="81" width="96" height="45" rx="8" stroke="#92b8f6" stroke-width="1.3" stroke-dasharray="3 3"/>
-    <rect x="261" y="91" width="31" height="23" rx="6" fill="#143b88" stroke="#89aef1"/>
-    <circle cx="271" cy="102.5" r="3" fill="#cce1ff"/>
+  <g transform="rotate(9 183 93)">
+    <path d="M128 68 200 50c8-2 14 3 14 11v28h-86z" fill="#7FA5EF" stroke="#B1CBFF"/>
+    <rect x="127" y="68" width="117" height="62" rx="11" fill="url(#bag)" stroke="#A9C4FF" stroke-width="1.4"/>
+    <path d="M135 76h100v46H135z" stroke="#C6D8FF" stroke-opacity=".55" stroke-dasharray="3 4"/>
+    <path d="M244 90h-25a9 9 0 0 0 0 18h25" fill="#264B9D" stroke="#8DB5FF"/>
+    <circle cx="220" cy="99" r="2.5" fill="#D4E5FF"/>
   </g>
-  <circle cx="182" cy="112" r="18" fill="#ebbd69" stroke="#c69046" stroke-width="1.7"/>
-  <circle cx="182" cy="112" r="13" fill="#ffe7a3" stroke="#d3a25d" stroke-width="1.4"/>
-  <path d="M186 104v16m-4-13h8m-8 3c-7-3-8 9-2 9 4 0 6-2 6-5" stroke="#956128" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="255" cy="113" r="24" fill="#143957"/>
+  <circle cx="251" cy="109" r="24" fill="url(#mint)" stroke="#E2FFF8" stroke-width="1.8"/>
+  <circle cx="251" cy="109" r="17" stroke="#429482" stroke-width="1.3"/>
+  <path d="M258 111v-13h-8m8 3h-10c-8 0-8 14 0 14h10m-9 5h12" stroke="#1A6B63" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -4,7 +4,8 @@ import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
 import { PasswordField } from "../formFields";
 import type { Profile } from "../types";
-import { Heading, Notice, useAction, useCountdown, useResource } from "../ui";
+import { Icon } from "../Icons";
+import { Heading, Loading, Notice, useAction, useCountdown, useResource } from "../ui";
 
 type Challenge = { email: string; expires_at: string };
 const mailFailed = (error: unknown) => error instanceof ApiError && error.code === "EMAIL_DELIVERY_FAILED";
@@ -27,6 +28,7 @@ export function Login() {
   }
   return <div className="login-scene">
     <section className="login-fields" aria-labelledby="login-title">
+      <span className="feature-icon auth-icon"><Icon name="user" /></span>
       <h1 id="login-title">Đăng nhập</h1>
       <p className="intro">Quản lý khoản vay và các kỳ trả góp của bạn.</p>
       <form className="form-stack" onSubmit={submit}>
@@ -64,15 +66,20 @@ export function Register() {
       }
     });
   }
-  return <div className="form-page"><Heading title="Đăng ký" detail="Dùng email bạn có thể mở để nhận mã xác minh." />
-    <form className="panel form-stack" onSubmit={submit}>
+  return <div className="login-scene auth-flow">
+    <section className="login-fields">
+      <span className="feature-icon auth-icon"><Icon name="user" /></span>
+      <Heading title="Đăng ký" detail="Dùng email bạn có thể mở để nhận mã xác minh." />
+      <form className="form-stack" onSubmit={submit}>
       <label>Họ và tên<input name="name" autoComplete="name" required maxLength={150} /></label>
       <label>Email<input name="email" type="email" autoComplete="email" required /></label>
       <PasswordField autoComplete="new-password" minLength={8} />
       <small>Mật khẩu có ít nhất 8 ký tự.</small>
       <Notice error={error} /><button className="primary" disabled={busy}>{busy ? "Đang gửi…" : "Đăng ký và gửi mã"}</button>
-      <Link to="/dang-nhap">Đã có tài khoản? Đăng nhập</Link>
-    </form>
+        <Link to="/dang-nhap">Đã có tài khoản? Đăng nhập</Link>
+      </form>
+    </section>
+    <AuthAside verify={false} />
   </div>;
 }
 
@@ -87,8 +94,11 @@ export function VerifyEmail() {
   const seconds = useCountdown(resendAt);
   const remaining = useCountdown(expires);
   const { busy, error, run, setError } = useAction();
-  return <div className="form-page"><Heading title="Xác minh email" detail="Nhập mã gồm 6 chữ số trong email của bạn." />
-    <form className="panel form-stack" onSubmit={event => {
+  return <div className="login-scene auth-flow">
+    <section className="login-fields">
+      <span className="feature-icon auth-icon"><Icon name="mail" /></span>
+      <Heading title="Xác minh email" detail="Nhập mã gồm 6 chữ số trong email của bạn." />
+      <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       void run(async () => {
         await api("/auth/verify-email", { method: "POST", body: { email, otp, purpose: "EMAIL_VERIFICATION" } });
@@ -98,7 +108,7 @@ export function VerifyEmail() {
       <label>Email<input type="email" value={email} onChange={event => {
         setEmail(event.target.value); setOtp(""); setExpires(0); setResendAt(0); setSent(""); setError(null);
       }} required /></label>
-      <label>Mã xác minh<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
+      <label>Mã xác minh<input className="otp-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
         value={otp} onChange={event => setOtp(event.target.value)} required /></label>
       {sent && <p role="status" className="notice">{sent}</p>}
       {expires > 0 && <small>{remaining ? `Mã còn hiệu lực khoảng ${remaining} giây.` : "Mã đã hết thời gian hiển thị. Bạn có thể xin mã mới."}</small>}
@@ -119,16 +129,27 @@ export function VerifyEmail() {
           });
         }}>{seconds ? `Gửi lại sau ${seconds}s` : "Gửi lại mã"}</button>
       </div>
-    </form>
+      </form>
+    </section>
+    <AuthAside verify />
   </div>;
+}
+
+function AuthAside({ verify }: { verify: boolean }) {
+  return <aside className="login-visual">
+    <img src="/illustrations/login.svg" width={520} height={360} alt="" />
+    <h2>{verify ? "Kiểm tra hộp thư của bạn" : "Bắt đầu với tài khoản F168"}</h2>
+    <p>{verify ? "Nếu chưa thấy mã, hãy kiểm tra thư rác trước khi yêu cầu gửi lại."
+      : "Sau khi xác minh email, bạn có thể đăng nhập và xem lịch trả góp dự kiến."}</p>
+  </aside>;
 }
 
 export function ProfilePage() {
   const { session } = useAuth();
   const { data, loading, error } = useResource<Profile>("/users/me", session?.token);
   return <div className="profile-page">
-    <Heading title="Hồ sơ của tôi" action={<Link to="/khoan-vay">Về khoản vay</Link>} />
-    {loading && <p role="status">Đang tải hồ sơ…</p>}<Notice error={error} />
+    <Heading title="Hồ sơ của tôi" detail="Cập nhật thông tin liên hệ và thông tin cá nhân." action={<Link className="button" to="/khoan-vay">Về khoản vay</Link>} />
+    {loading && <Loading text="Đang tải hồ sơ…" />}<Notice error={error} />
     {data && session && <ProfileForm initial={data} token={session.token} />}
   </div>;
 }
@@ -156,7 +177,7 @@ function ProfileForm({ initial, token }: { initial: Profile; token: string }) {
   return <section className="panel profile-card" aria-labelledby="profile-name">
     <div className="profile-identity">
       <div className="profile-avatar" aria-hidden="true">{initials}</div>
-      <div><h2 id="profile-name">{profile.full_name}</h2><p>Email đã xác minh</p></div>
+      <div><h2 id="profile-name">{profile.full_name}</h2><p><Icon name="shield" /> Email đã xác minh</p></div>
     </div>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();

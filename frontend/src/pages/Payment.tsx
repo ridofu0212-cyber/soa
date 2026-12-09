@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, api } from "../api";
+import { Icon } from "../Icons";
 import { useAuth } from "../auth";
 import type { Installment, Page, Transaction } from "../types";
-import { day, Heading, money, Notice, Status, useAction, useCountdown, useResource } from "../ui";
+import { day, Heading, Loading, money, Notice, Status, useAction, useCountdown, useResource } from "../ui";
 
 type Challenge = { challenge_id: string; expires_at: string };
 type Authorization = { payment_authorization: string; authorization_expires_at: string };
@@ -26,7 +27,7 @@ export function Payment() {
   return <>
     <Link className="back" to={data ? `/khoan-vay/${data.loan_id}` : "/khoan-vay"}>← Về khoản vay</Link>
     <Heading title="Thanh toán kỳ trả góp" detail="Xác minh bằng mã gửi đến email của tài khoản." />
-    {loading && <p role="status">Đang kiểm tra kỳ trả góp…</p>}<Notice error={error} />
+    {loading && <Loading text="Đang kiểm tra kỳ trả góp…" />}<Notice error={error} />
     {data && <PaymentForm key={data.id} initial={data} token={session!.token} userId={session!.userId} />}
   </>;
 }
@@ -138,14 +139,29 @@ function PaymentForm({ initial, token, userId }: { initial: Installment; token: 
     });
   }
 
-  return <>
-    <section className="panel loan-summary">
-      <div className="actions"><strong>Kỳ {item.installment_number}</strong><Status value={item.status} /></div>
-      <dl className="metrics"><div><dt>Tổng đến hạn</dt><dd>{money(item.total_due)}</dd></div>
-        <div><dt>Đến hạn</dt><dd>{day(item.due_date)}</dd></div>
-        <div><dt>Gốc / lãi</dt><dd>{money(item.principal_due)} / {money(item.interest_due)}</dd></div></dl>
-    </section>
-    <section className="panel payment-controls section-space">
+  const step = transaction || marker || item.status === "PAID" ? 3 : ticket ? 2 : challenge ? 1 : 0;
+  const steps = ["Gửi OTP", "Xác minh", "Xác nhận", "Kết quả"];
+  return <div className="payment-layout">
+    <aside className="payment-receipt" aria-labelledby="receipt-title">
+      <div className="receipt-head"><div className="feature-icon"><Icon name="wallet" /></div><Status value={item.status} /></div>
+      <h2 id="receipt-title">Kỳ {item.installment_number}</h2>
+      <dl className="receipt-amount"><dt>Tổng đến hạn</dt><dd>{money(item.total_due)}</dd></dl>
+      <dl className="receipt-lines"><div><dt>Đến hạn</dt><dd>{day(item.due_date)}</dd></div>
+        <div><dt>Tiền gốc</dt><dd>{money(item.principal_due)}</dd></div>
+        <div><dt>Tiền lãi</dt><dd>{money(item.interest_due)}</dd></div></dl>
+      <p className="receipt-note">Thanh toán mô phỏng</p>
+    </aside>
+    <section className="panel payment-controls">
+      <ol className="payment-steps" aria-label="Các bước thanh toán">
+        {steps.map((label, index) => <li key={label} aria-current={step === index ? "step" : undefined}
+          className={step > index ? "past-step" : undefined}>
+          <span aria-hidden="true">{step > index ? <Icon name="check" /> : index + 1}</span>{label}
+        </li>)}
+      </ol>
+      <div className="payment-stage">
+        <h2>{["Nhận mã qua email", "Nhập mã thanh toán", "Xác nhận số tiền", "Trạng thái thanh toán"][step]}</h2>
+        {step === 0 && item.is_payable && <p>Gửi mã đến email đã xác minh của tài khoản.</p>}
+      </div>
       <Notice error={error} />
       {transaction && <div className="notice" role="status"><Status value={transaction.status} />{" "}
         <Link to={`/giao-dich/${transaction.id}`}>Xem giao dịch</Link>
@@ -179,7 +195,7 @@ function PaymentForm({ initial, token, userId }: { initial: Installment; token: 
             setTicket(next); setOtp("");
           });
         }}>
-          <label>Mã thanh toán<input inputMode="numeric" autoComplete="one-time-code" value={otp}
+          <label>Mã thanh toán<input className="otp-input" inputMode="numeric" autoComplete="one-time-code" value={otp}
             onChange={event => setOtp(event.target.value)} maxLength={6} pattern="[0-9]{6}" required /></label>
           <small>{expires ? `Mã còn hiệu lực khoảng ${expires} giây.` : "Mã đã hết hạn. Hãy gửi mã mới."}</small>
           <button className="primary" disabled={busy || !expires}>Xác minh mã</button>
@@ -191,5 +207,5 @@ function PaymentForm({ initial, token, userId }: { initial: Installment; token: 
           : <button disabled={busy} onClick={() => { setTicket(null); setChallenge(null); }}>Về bước gửi mã</button>}
       </div>}
     </section>
-  </>;
+  </div>;
 }

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Icon } from "./Icons";
+import { Heading } from "./ui";
 
 const services = [
   { id: "user", name: "User Service", database: "f168_user" },
@@ -43,9 +45,10 @@ function ServiceRow({ service, revision }: { service: typeof services[number]; r
 
   return (
     <li className="service-row">
+      <div className="service-row-top"><span className="feature-icon"><Icon name="server" /></span>
+        <span className={"service-status " + state} role="status"><i />{labels[state]}</span></div>
       <div><h3>{service.name}</h3><code>{service.database}</code></div>
-      <span className={"service-status " + state} role="status"><i />{labels[state]}</span>
-      <a className="doc-link" href={"/docs/" + service.id} aria-label={"Mở Swagger " + service.name}>Swagger <span aria-hidden="true">↗</span></a>
+      <a className="doc-link button secondary" href={"/docs/" + service.id} aria-label={"Mở Swagger " + service.name}>Swagger <Icon name="arrow" /></a>
     </li>
   );
 }
@@ -54,15 +57,11 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   return (
     <>
-      <div>
-        <h1>Trạng thái hệ thống</h1>
-        <p className="intro">Kiểm tra kết nối giữa Gateway, từng dịch vụ FastAPI và cơ sở dữ liệu PostgreSQL tương ứng.</p>
-        <section className="panel" aria-labelledby="services-title">
-          <div className="section-head flex flex-wrap items-center justify-between gap-3">
-            <h2 id="services-title">Dịch vụ</h2>
-            <button type="button" onClick={() => setRevision(revision + 1)}>Kiểm tra lại</button>
-          </div>
-          <ul>{services.map(service => <ServiceRow key={service.id} service={service} revision={revision} />)}</ul>
+      <div className="health-page">
+        <Heading title="Trạng thái hệ thống" detail="Kết nối giữa Gateway, các dịch vụ FastAPI và cơ sở dữ liệu PostgreSQL."
+          action={<button type="button" onClick={() => setRevision(revision + 1)}><Icon name="refresh" />Kiểm tra lại</button>} />
+        <section aria-label="Dịch vụ">
+          <ul className="service-grid">{services.map(service => <ServiceRow key={service.id} service={service} revision={revision} />)}</ul>
         </section>
       </div>
     </>

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import Health from "./Health";
+import { Icon } from "./Icons";
+import { EmptyState } from "./ui";
 import { Login, ProfilePage, Register, VerifyEmail } from "./pages/Account";
 import { ProductDetail, Products } from "./pages/Products";
 import { ApplicationPage, LoanPage, MyLoans } from "./pages/Loans";
@@ -21,55 +23,94 @@ function Gate({ role }: { role?: Role }) {
 function Home() {
   const { session } = useAuth();
   if (session) return <Products />;
-  return <section className="welcome-scene" aria-labelledby="welcome-title">
-    <div className="welcome-copy">
-      <h1 id="welcome-title">Chào mừng đến F168</h1>
-      <p className="intro">Quản lý khoản vay, xem lịch trả góp và theo dõi giao dịch ở một nơi.</p>
-      <div className="actions">
-        <Link className="button primary" to="/dang-nhap">Đăng nhập</Link>
-        <Link className="button secondary" to="/dang-ky">Đăng ký</Link>
+  return <>
+    <section className="welcome-scene" aria-labelledby="welcome-title">
+      <div className="welcome-copy">
+        <p className="hero-label">QUẢN LÝ VAY TRẢ GÓP</p>
+        <h1 id="welcome-title">Chào mừng đến <span>F168</span></h1>
+        <p className="intro">Xem lịch trả góp, theo dõi dư nợ và quản lý các kỳ thanh toán trong cùng một tài khoản.</p>
+        <div className="actions">
+          <Link className="button primary" to="/dang-nhap">Đăng nhập <Icon name="arrow" /></Link>
+          <Link className="button hero-secondary" to="/dang-ky">Đăng ký</Link>
+        </div>
       </div>
-    </div>
-    <img src="/illustrations/welcome.svg" width={520} height={362} alt="" />
-  </section>;
+      <img className="welcome-art" src="/illustrations/welcome.svg" width={600} height={416} alt="" />
+    </section>
+    <section className="guest-benefits" aria-label="Tính năng của F168">
+      <article><span className="feature-icon"><Icon name="calendar" /></span><div><h2>Lịch trả góp dự kiến</h2>
+        <p>Xem riêng tiền gốc, tiền lãi và tổng đến hạn của từng kỳ.</p></div></article>
+      <article><span className="feature-icon"><Icon name="wallet" /></span><div><h2>Theo dõi khoản vay</h2>
+        <p>Kiểm tra dư nợ gốc, trạng thái đơn và lịch sử giao dịch.</p></div></article>
+      <article><span className="feature-icon"><Icon name="shield" /></span><div><h2>Xác minh bằng OTP</h2>
+        <p>Dùng mã qua email để xác minh tài khoản và kỳ thanh toán.</p></div></article>
+    </section>
+    <section className="guest-process" aria-labelledby="process-title">
+      <h2 id="process-title">Các bước sử dụng</h2>
+      <ol><li>Đăng ký và xác minh email</li><li>Đăng nhập, xem lịch và nộp đơn</li><li>Theo dõi khoản vay và thanh toán mô phỏng</li></ol>
+    </section>
+  </>;
 }
 
 function MissingPage() {
   const { session } = useAuth();
-  return <><h1>Không tìm thấy trang</h1><Link to="/">{session ? "Về danh sách gói vay" : "Về trang chào mừng"}</Link></>;
+  return <><h1 className="heading">Không tìm thấy trang</h1>
+    <EmptyState icon="file" text="Đường dẫn này không có trong F168."
+      action={<Link className="button primary" to="/">{session ? "Về danh sách gói vay" : "Về trang chào mừng"}</Link>} />
+  </>;
+}
+
+function Brand() {
+  return <Link to="/" className="brand">
+    <span className="brand-mark"><Icon name="brand" /></span><span>F168 <small>Vay trả góp</small></span>
+  </Link>;
 }
 
 function Layout() {
   const { session, logout } = useAuth();
   const location = useLocation();
   const [leaving, setLeaving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(true);
+  const admin = session?.role === "ADMIN";
   useEffect(() => {
     if (leaving && location.pathname === "/") setLeaving(false);
   }, [leaving, location.pathname]);
-  return <>
+
+  return <div className={session ? "workspace" : "public-layout"}>
     <a className="skip-link" href="#content">Đến nội dung</a>
-    <header className="topbar"><div className="topbar-inner">
-      <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true">F</span>
-        <span>F168 <small>Vay trả góp</small></span>
-      </Link>
-      <nav aria-label="Điều hướng chính">
-        {session && <NavLink to="/" end>Gói vay</NavLink>}
-        {session?.role === "CUSTOMER" && <><NavLink to="/khoan-vay">Khoản vay của tôi</NavLink><NavLink to="/giao-dich">Lịch sử</NavLink></>}
-        {session?.role === "ADMIN" && <NavLink to="/quan-tri">Quản trị</NavLink>}
-      </nav>
-      <div className="account">
-        {session?.role === "CUSTOMER" && <Link className="button secondary" to="/ho-so">Hồ sơ của tôi</Link>}
-        {session?.role === "ADMIN" && <span className="role-label">Quản trị viên</span>}
-        {session ? <button className="quiet" onClick={() => { setLeaving(true); logout(); }}>Đăng xuất</button>
-          : location.pathname !== "/" && <Link to="/dang-nhap" className="button primary">Đăng nhập</Link>}
-      </div>
-    </div></header>
-    <main id="content" className="shell" key={session?.userId || "guest"}>
+    {session ? <>
+      <aside className={"workspace-sidebar" + (admin ? " admin-sidebar" : "")}>
+        <div className="sidebar-head">
+          <Brand />
+          <button className="menu-toggle" type="button" aria-controls="workspace-navigation" aria-expanded={menuOpen}
+            aria-label={menuOpen ? "Thu gọn điều hướng" : "Mở điều hướng"} onClick={() => setMenuOpen(value => !value)}>
+            <Icon name={menuOpen ? "close" : "menu"} />
+          </button>
+        </div>
+        <nav id="workspace-navigation" aria-label="Điều hướng chính" className={!menuOpen ? "mobile-collapsed" : undefined}>
+          <NavLink to="/" end className={location.pathname.startsWith("/goi-vay/") ? "parent-current" : undefined}><Icon name="products" />Gói vay</NavLink>
+          {!admin && <><NavLink to="/khoan-vay" className={location.pathname.startsWith("/don-vay/") ? "parent-current" : undefined}>
+            <Icon name="wallet" />Khoản vay của tôi</NavLink><NavLink to="/giao-dich"><Icon name="history" />Lịch sử</NavLink></>}
+          {admin && <NavLink to="/quan-tri"><Icon name="admin" />Quản trị</NavLink>}
+        </nav>
+      </aside>
+      <header className="workspace-topbar">
+        <span className="role-label"><Icon name={admin ? "admin" : "wallet"} />{admin ? "Quản trị viên" : "Không gian khách hàng"}</span>
+        <div className="account">
+          {!admin && <Link className="button secondary" to="/ho-so" aria-current={location.pathname === "/ho-so" ? "page" : undefined}>
+            <Icon name="user" />Hồ sơ của tôi</Link>}
+          <button className="quiet" onClick={() => { setLeaving(true); logout(); }}><Icon name="exit" />Đăng xuất</button>
+        </div>
+      </header>
+    </> : <header className="topbar"><div className="topbar-inner">
+      <Brand />
+      {location.pathname !== "/" && location.pathname !== "/dang-nhap" && <Link to="/dang-nhap" className="button secondary">Đăng nhập</Link>}
+    </div></header>}
+    <main id="content" tabIndex={-1} className="shell" key={session?.userId || "guest"}>
       {leaving && location.pathname !== "/" ? <Navigate to="/" replace /> : <Outlet />}
     </main>
     <footer><div className="shell"><span>F168 · Đồ án Kiến trúc Hướng Dịch vụ</span>
-      <Link to="/he-thong">Trạng thái hệ thống &amp; Swagger</Link></div></footer>
-  </>;
+      <Link to="/he-thong"><Icon name="server" />Trạng thái hệ thống &amp; Swagger</Link></div></footer>
+  </div>;
 }
 
 export default function App() {
