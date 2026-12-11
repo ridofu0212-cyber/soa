@@ -1,0 +1,9 @@
+services:
+  user-service:
+    environment:
+      DEMO_CUSTOMER_EMAIL: "${DEMO_CUSTOMER_EMAIL:-}"
+      DEMO_CUSTOMER_PASSWORD: "${DEMO_CUSTOMER_PASSWORD:-}"
+  loan-service:
+    environment:
+      DEMO_CUSTOMER_EMAIL: "${DEMO_CUSTOMER_EMAIL:-}"
+      DEMO_CUSTOMER_PASSWORD: "${DEMO_CUSTOMER_PASSWORD:-}"
